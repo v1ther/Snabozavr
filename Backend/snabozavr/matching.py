@@ -28,9 +28,19 @@ class Quote:
     total_rub: Decimal
 
 
+MatchStatus = Literal["exact", "analog", "no_match"]
+
+
+@dataclass(frozen=True)
+class Candidates:
+    status: MatchStatus
+    explanation: str
+    quotes: tuple[Quote, ...] = ()
+
+
 @dataclass(frozen=True)
 class Result:
-    status: Literal["exact", "analog", "no_match"]
+    status: MatchStatus
     explanation: str
     best: Quote | None = None
     alternative: Quote | None = None
@@ -45,10 +55,10 @@ def calculate(offer: Offer, quantity: Decimal) -> Quote | None:
     return Quote(offer, packs, actual, actual - quantity, offer.pack_price_rub * packs)
 
 
-def select(request: Request, catalog: list[Offer]) -> Result:
+def candidates(request: Request, catalog: list[Offer]) -> Candidates:
     required = request.required
     if "товар" not in required:
-        return Result("no_match", "Не удалось определить товар по заявке.")
+        return Candidates("no_match", "Не удалось определить товар по заявке.")
     levels = [required]
     if request.replacement:
         levels.append(required | request.replacement)
@@ -71,32 +81,40 @@ def select(request: Request, catalog: list[Offer]) -> Result:
         if not quotes:
             continue
 
-        best = min(quotes, key=lambda q: (q.total_rub, q.offer.offer_id))
-        alternative = min(
-            (q for q in quotes if q.surplus < best.surplus),
-            key=lambda q: (q.surplus, q.total_rub, q.offer.offer_id),
-            default=None,
-        )
         reason = "Точное совпадение."
         if level:
             changes = ", ".join(
                 f"{k} — {v}" for k, v in criteria.items() if required.get(k) != v
             )
             reason = f"Точного варианта с достаточным остатком нет. Разрешённая замена ({changes})."
-        return Result(
-            "analog" if level else "exact",
-            f"{reason} Минимальная сумма за целые упаковки — "
-            f"{best.packs} × {best.offer.pack_price_rub} ₽ = {best.total_rub} ₽.",
-            best,
-            alternative,
-        )
+        return Candidates("analog" if level else "exact", reason, tuple(quotes))
 
     if insufficient:
-        return Result(
+        return Candidates(
             "no_match", "Недостаточный остаток у каждого подходящего предложения."
         )
     if wrong_unit:
-        return Result("no_match", "Единица заявки несовместима с фасовкой товара.")
-    return Result(
+        return Candidates("no_match", "Единица заявки несовместима с фасовкой товара.")
+    return Candidates(
         "no_match", "В каталоге нет товара со всеми требуемыми характеристиками."
+    )
+
+
+def select(request: Request, catalog: list[Offer]) -> Result:
+    options = candidates(request, catalog)
+    if not options.quotes:
+        return Result(options.status, options.explanation)
+
+    best = min(options.quotes, key=lambda q: (q.total_rub, q.offer.offer_id))
+    alternative = min(
+        (q for q in options.quotes if q.surplus < best.surplus),
+        key=lambda q: (q.surplus, q.total_rub, q.offer.offer_id),
+        default=None,
+    )
+    return Result(
+        options.status,
+        f"{options.explanation} Минимальная сумма за целые упаковки — "
+        f"{best.packs} × {best.offer.pack_price_rub} ₽ = {best.total_rub} ₽.",
+        best,
+        alternative,
     )

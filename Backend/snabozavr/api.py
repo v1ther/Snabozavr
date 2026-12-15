@@ -1,15 +1,20 @@
+from collections import Counter
 from typing import Literal
 
 from fastapi import HTTPException
 from fastapi_offline import FastAPIOffline
 from pydantic import BaseModel, Field
 
+from .cart import ClarificationNeeded, NoCart, optimize, prepare
 from .catalog import load_catalog
+from .chat import Sessions
 from .matching import Quote, select
-from .parser import parse
+from .parser import Request, parse
+from .tariffs import TARIFFS
 
 app = FastAPIOffline(title="Снабозавр", version="1.0")
 catalog = load_catalog()
+sessions = Sessions()
 
 
 class CompareRequest(BaseModel):
@@ -73,6 +78,10 @@ def compare(body: CompareRequest) -> Comparison:
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
+    return comparison(body.text, request)
+
+
+def comparison(text: str, request: Request) -> Comparison:
     result = select(request, catalog)
     best, other = result.best, result.alternative
     alternative = None
@@ -83,7 +92,7 @@ def compare(body: CompareRequest) -> Comparison:
             surplus_reduction=best.surplus - other.surplus,
         )
     return Comparison(
-        text=body.text,
+        text=text,
         requested_quantity=request.quantity,
         unit=request.unit,
         required=request.required,
@@ -92,4 +101,102 @@ def compare(body: CompareRequest) -> Comparison:
         explanation=result.explanation,
         recommendation=Recommendation.from_quote(best) if best else None,
         alternative=alternative,
+    )
+
+
+class ChatRequest(CompareRequest):
+    session_id: str | None = None
+
+
+class ChatResult(Comparison):
+    session_id: str
+
+
+class ChatClarification(BaseModel):
+    status: Literal["clarification"] = "clarification"
+    explanation: str
+    session_id: str | None
+
+
+@app.post("/api/v1/chat", summary="Подобрать товар или изменить количество в диалоге")
+def chat(body: ChatRequest) -> ChatResult | ChatClarification:
+    try:
+        session_id, request = sessions.update(body.session_id, body.text)
+    except ValueError as exc:
+        return ChatClarification(session_id=body.session_id, explanation=str(exc))
+    result = comparison(body.text, request)
+    return ChatResult(session_id=session_id, **result.model_dump())
+
+
+class CartRequest(BaseModel):
+    text: str = Field(
+        min_length=1,
+        max_length=2000,
+        examples=["12 л пастеризованного молока 3,2% и 45 куриных яиц С1"],
+    )
+
+
+class CartItem(Recommendation):
+    text: str
+    status: Literal["exact", "analog"]
+
+
+class SupplierTotal(BaseModel):
+    supplier_id: str
+    goods_rub: float
+    delivery_rub: float
+    total_rub: float
+
+
+class CartResponse(BaseModel):
+    status: Literal["ok", "no_match", "clarification"]
+    explanation: str
+    items: list[CartItem] = Field(default_factory=list)
+    suppliers: list[SupplierTotal] = Field(default_factory=list)
+    goods_rub: float | None = None
+    delivery_rub: float | None = None
+    total_rub: float | None = None
+
+
+@app.post("/api/v1/cart", summary="Найти самую дешёвую полную корзину с доставкой")
+def cart(body: CartRequest) -> CartResponse:
+    try:
+        lines = prepare(body.text, catalog)
+        selected = optimize(lines)
+    except ClarificationNeeded as exc:
+        return CartResponse(status="clarification", explanation=str(exc))
+    except NoCart as exc:
+        return CartResponse(status="no_match", explanation=str(exc))
+
+    items = []
+    goods = Counter()
+    for line, quote in zip(lines, selected, strict=True):
+        goods[quote.offer.supplier_id] += quote.total_rub
+        items.append(
+            CartItem(
+                text=line.text,
+                status=line.options.status,
+                **Recommendation.from_quote(quote).model_dump(),
+            )
+        )
+    suppliers = []
+    for supplier, amount in sorted(goods.items()):
+        delivery = TARIFFS[supplier].delivery
+        suppliers.append(
+            SupplierTotal(
+                supplier_id=supplier,
+                goods_rub=amount,
+                delivery_rub=delivery,
+                total_rub=amount + delivery,
+            )
+        )
+    fees = sum(TARIFFS[s].delivery for s in goods)
+    return CartResponse(
+        status="ok",
+        explanation="Минимальная стоимость всех позиций с доставкой.",
+        items=items,
+        suppliers=suppliers,
+        goods_rub=goods.total(),
+        delivery_rub=fees,
+        total_rub=goods.total() + fees,
     )
