@@ -164,3 +164,31 @@ def optimize(lines: list[Line]) -> tuple[Quote, ...]:
         + ", ".join(sorted(shortages))
         + "."
     )
+
+
+@dataclass(frozen=True)
+class CartTotals:
+    """Суммы по поставщикам для фиксированного набора предложений."""
+
+    goods: dict[str, Decimal]
+    delivery: dict[str, int]
+
+    @classmethod
+    def from_quotes(cls, quotes: tuple[Quote, ...]) -> "CartTotals":
+        goods = {}
+        for quote in quotes:
+            supplier = quote.offer.supplier_id
+            goods[supplier] = goods.get(supplier, 0) + quote.total_rub
+        return cls(goods, {s: TARIFFS[s].delivery for s in goods})
+
+    @property
+    def goods_rub(self) -> Decimal:
+        return sum(self.goods.values(), Decimal(0))
+
+    @property
+    def delivery_rub(self) -> int:
+        return sum(self.delivery.values())
+
+    @property
+    def total_rub(self) -> Decimal:
+        return self.goods_rub + self.delivery_rub

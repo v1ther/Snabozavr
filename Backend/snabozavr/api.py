@@ -1,16 +1,17 @@
-from collections import Counter
 from typing import Literal
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
+from fastapi import Request as HTTPRequest
 from fastapi_offline import FastAPIOffline
 from pydantic import BaseModel, Field
 
-from .cart import ClarificationNeeded, NoCart, optimize, prepare
+from .cart import CartTotals, ClarificationNeeded, Line, NoCart, optimize, prepare
 from .catalog import load_catalog
 from .chat import Sessions
+from .export import order_csv
 from .matching import Quote, select
 from .parser import Request, parse
-from .tariffs import TARIFFS
+from .supplier_comparison import SupplierComparison, explain_swap
 
 app = FastAPIOffline(title="Снабозавр", version="1.0")
 catalog = load_catalog()
@@ -73,12 +74,14 @@ class Comparison(BaseModel):
 
 @app.post("/api/v1/compare", summary="Сравнить предложения для одной заявки")
 def compare(body: CompareRequest) -> Comparison:
+    return comparison(body.text, parse_request(body.text))
+
+
+def parse_request(text: str) -> Request:
     try:
-        request = parse(body.text)
+        return parse(text)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-
-    return comparison(body.text, request)
 
 
 def comparison(text: str, request: Request) -> Comparison:
@@ -153,25 +156,29 @@ class CartResponse(BaseModel):
     explanation: str
     items: list[CartItem] = Field(default_factory=list)
     suppliers: list[SupplierTotal] = Field(default_factory=list)
+    why_not: SupplierComparison | None = None
     goods_rub: float | None = None
     delivery_rub: float | None = None
     total_rub: float | None = None
 
 
+def plan_cart(text: str) -> tuple[list[Line], tuple[Quote, ...], CartTotals]:
+    lines = prepare(text, catalog)
+    selected = optimize(lines)
+    return lines, selected, CartTotals.from_quotes(selected)
+
+
 @app.post("/api/v1/cart", summary="Найти самую дешёвую полную корзину с доставкой")
 def cart(body: CartRequest) -> CartResponse:
     try:
-        lines = prepare(body.text, catalog)
-        selected = optimize(lines)
+        lines, selected, totals = plan_cart(body.text)
     except ClarificationNeeded as exc:
         return CartResponse(status="clarification", explanation=str(exc))
     except NoCart as exc:
         return CartResponse(status="no_match", explanation=str(exc))
 
     items = []
-    goods = Counter()
     for line, quote in zip(lines, selected, strict=True):
-        goods[quote.offer.supplier_id] += quote.total_rub
         items.append(
             CartItem(
                 text=line.text,
@@ -180,8 +187,8 @@ def cart(body: CartRequest) -> CartResponse:
             )
         )
     suppliers = []
-    for supplier, amount in sorted(goods.items()):
-        delivery = TARIFFS[supplier].delivery
+    for supplier, amount in sorted(totals.goods.items()):
+        delivery = totals.delivery[supplier]
         suppliers.append(
             SupplierTotal(
                 supplier_id=supplier,
@@ -190,13 +197,81 @@ def cart(body: CartRequest) -> CartResponse:
                 total_rub=amount + delivery,
             )
         )
-    fees = sum(TARIFFS[s].delivery for s in goods)
     return CartResponse(
         status="ok",
         explanation="Минимальная стоимость всех позиций с доставкой.",
         items=items,
         suppliers=suppliers,
-        goods_rub=goods.total(),
-        delivery_rub=fees,
-        total_rub=goods.total() + fees,
+        why_not=explain_swap(lines, selected, totals),
+        goods_rub=totals.goods_rub,
+        delivery_rub=totals.delivery_rub,
+        total_rub=totals.total_rub,
     )
+
+
+class CompareExportRequest(CompareRequest, extra="forbid"):
+    pass
+
+
+class CartExportRequest(CartRequest, extra="forbid"):
+    pass
+
+
+CSV_RESPONSES = {
+    200: {
+        "description": "Файл CSV в кодировке UTF-8 с BOM",
+        # Swagger UI декодирует text/csv как текст и удаляет BOM при скачивании.
+        # Первым предлагаем побайтовое скачивание того же CSV.
+        "content": {
+            "application/octet-stream": {
+                "schema": {"type": "string", "format": "binary"}
+            },
+            "text/csv": {"schema": {"type": "string", "format": "binary"}},
+        },
+    },
+    422: {
+        "description": "Неверная заявка или невозможно подобрать полный заказ",
+        "content": {
+            "application/json": {"schema": {"type": "object", "required": ["detail"]}}
+        },
+    },
+}
+
+
+def download(request: HTTPRequest, content: bytes, filename: str) -> Response:
+    binary = request.headers.get("accept", "").lower() == "application/octet-stream"
+    return Response(
+        content=content,
+        media_type="application/octet-stream" if binary else "text/csv",
+        headers={
+            "Vary": "Accept",
+            "Content-Disposition": f'attachment; filename="{filename}"',
+        },
+    )
+
+
+@app.post(
+    "/api/v1/compare/export.csv",
+    summary="Скачать основную рекомендацию",
+    response_class=Response,
+    responses=CSV_RESPONSES,
+)
+def export_compare(body: CompareExportRequest, request: HTTPRequest) -> Response:
+    result = select(parse_request(body.text), catalog)
+    if result.best is None:
+        raise HTTPException(422, result.explanation)
+    return download(request, order_csv((result.best,)), "snabozavr-compare.csv")
+
+
+@app.post(
+    "/api/v1/cart/export.csv",
+    summary="Скачать полную корзину с доставкой",
+    response_class=Response,
+    responses=CSV_RESPONSES,
+)
+def export_cart(body: CartExportRequest, request: HTTPRequest) -> Response:
+    try:
+        _, selected, totals = plan_cart(body.text)
+    except (ClarificationNeeded, NoCart) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return download(request, order_csv(selected, totals), "snabozavr-cart.csv")
