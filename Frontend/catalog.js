@@ -1,28 +1,24 @@
-export const demoRequest = 'Нужно 750 г сливочного масла 82,5%';
-export const product = 'Сливочное масло 82,5%';
-export const requestedGrams = 750;
-
-export const offers = [
-  { supplier: 'Молочный двор', grams: 180, price: 189 },
-  { supplier: 'Фермерская артель', grams: 1000, price: 920 }
-];
-
-export function gramsFromRequest(text) {
-  const match = /^нужно\s+(\d{1,6})\s*г\s+сливочного\s+масла\s+82[,.]5\s*%[.!?]?$/iu.exec(text.trim());
-  const grams = match ? Number(match[1]) : 0;
-  return grams > 0 && grams <= 100000 ? grams : 0;
-}
-
 export function requestFor(grams) {
   return 'Нужно ' + grams + ' г сливочного масла 82,5%';
 }
-export function compareOffers(grams = requestedGrams) {
-  return offers.map(offer => {
-    const count = Math.ceil(grams / offer.grams);
-    return {
-      ...offer, count,
-      total: count * offer.price,
-      surplus: count * offer.grams - grams
-    };
-  }).sort((a, b) => a.total - b.total || a.surplus - b.surplus);
+
+const numbers = new Intl.NumberFormat('ru-RU', { useGrouping: 'always', maximumFractionDigits: 6 });
+export const rubles = amount => numbers.format(amount) + ' ₽';
+
+export function quantity(value, unit) {
+  if (unit === 'pcs') return numbers.format(value) + ' шт.';
+  if (value < 1) return numbers.format(value * 1000) + (unit === 'kg' ? ' г' : ' мл');
+  return numbers.format(value) + (unit === 'kg' ? ' кг' : ' л');
+}
+
+export const packs = item => item.packs + ' × ' + quantity(item.pack_quantity, item.unit);
+
+let catalog;
+export async function loadCatalog() {
+  if (!catalog) {
+    const response = await fetch('/catalog.json');
+    if (!response.ok) throw new Error('Каталог недоступен.');
+    catalog = await response.json();
+  }
+  return catalog;
 }

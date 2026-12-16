@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#c8193e">
   <title>Снабозавр — закупки для ресторанов</title>
-  <meta name="description" content="Локальная демоверсия Снабозавра. Сравните фасовки сливочного масла по заявке кухни и получите расчёт закупки.">
+  <meta name="description" content="Сравните предложения поставщиков по заявке кухни и рассчитайте корзину с доставкой.">
   <link rel="icon" type="image/svg+xml" href="./assets/crest.svg">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./intro.js"></script><script type="module" src="./app.js"></script><script type="module" src="./workspace.js"></script>
@@ -61,64 +61,83 @@
   <main inert>
     <header class="app-bar" id="top">
       <button type="button" class="menu-toggle" data-open="sections" aria-label="Открыть меню" aria-haspopup="dialog">☰</button><a class="app-brand" href="#top"><span class="icon-slot" aria-hidden="true"></span>Снабозавр</a>
-      <span class="mode">Деморежим</span>
+      <span class="mode">Учебный каталог</span>
     </header>
     <section class="purchase" id="purchase" aria-labelledby="purchase-title" tabindex="-1">
       <div class="sheet-wrap">
-        <div class="section-rule"><span><svg aria-hidden="true"><use href="#sun"/></svg>Закупка</span><button class="text-button" type="button" data-open="catalog">Демокаталог <span aria-hidden="true">↗</span></button></div>
+        <div class="section-rule"><span><svg aria-hidden="true"><use href="#sun"/></svg>Закупка</span><button class="text-button" type="button" data-open="catalog">Каталог <svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
         <div class="order-layout">
           <div class="order-heading">
             <h2 id="purchase-title">Что нужно<br> кухне?</h2>
-            <p>Введите вес сливочного масла 82,5%. Снабозавр сравнит две фасовки из демокаталога и подберёт закупку с меньшей суммой.</p>
+            <p>Укажите товар, количество и единицу измерения. Для корзины с доставкой перечислите позиции через «и» или с новой строки.</p>
           </div>
           <form id="order-form" novalidate>
             <label for="request">Заявка кухни</label>
-            <textarea id="request" name="request" rows="3" aria-describedby="demo-hint" placeholder="Напишите, что нужно кухне"></textarea>
-            <p class="hint" id="demo-hint"><i></i>Демонстрационный расчёт без подключения к ИИ.</p>
+            <textarea id="request" name="request" rows="3" maxlength="2000" aria-describedby="demo-hint" placeholder="Напишите, что нужно кухне"></textarea>
+            <p class="hint" id="demo-hint"><i></i><span id="request-hint">После расчёта можно уточнить количество в этом же поле.</span></p>
             <div class="form-feedback" id="feedback" hidden>
               <p role="alert" id="error-message"></p>
-              <button type="button" class="restore" id="restore">Подставить демозаявку <span aria-hidden="true">↗</span></button>
+              <button type="button" class="restore" id="restore">Подставить пример</button>
             </div>
-            <button class="button ink-button" type="submit">Подобрать закупку <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <div class="actions">
+              <button class="button ink-button" type="submit"><span id="submit-label" aria-live="polite">Подобрать закупку</span> <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+              <button type="button" class="text-button" id="new-dialog" hidden>Новый диалог</button>
+            </div>
           </form>
         </div>
 
-                <details class="tools fold"><summary>Импорт и уточнения</summary>
+        <details class="tools fold"><summary>Импорт и уточнения</summary>
           <div class="action-grid">
+            <label>Расчёт<select id="order-mode">
+              <option value="auto">По тексту заявки</option>
+              <option value="compare">Один товар</option>
+              <option value="cart">Корзина с доставкой</option>
+            </select></label>
             <label>Импорт заявки из .txt<input type="file" id="import-file" accept=".txt,text/plain"></label>
             <label>Уточнить вес масла, г<input type="number" id="clarify" min="1" max="100000" value="750" step="1"></label>
             <button class="small" id="apply-weight">Подставить в заявку</button>
           </div><p id="import-note" role="status"></p>
         </details>
         <article class="receipt" id="receipt" tabindex="-1" aria-labelledby="receipt-title" hidden>
-          <div class="receipt-top"><span>Демо · Расчёт закупки</span><button class="text-button" type="button" id="print">Распечатать <span aria-hidden="true">↗</span></button></div>
+          <div class="receipt-top"><span>Расчёт закупки</span><button class="text-button" type="button" id="print">Распечатать</button></div>
           <h2 id="receipt-title">Накладная</h2>
           <p class="receipt-product" id="receipt-product"></p>
           <div class="invoice-body">
             <dl id="invoice-lines"></dl>
             <div class="invoice-total"><span>Итого</span><strong id="total"></strong></div>
           </div>
-          <h3>Сравнение фасовок</h3>
+          <h3 id="comparison-title">Сравнение фасовок</h3>
           <div id="comparison"></div>
+          <p class="note" id="trade-off" hidden></p>
           <details class="fold" id="xray"><summary>Почему этот вариант?</summary>
+            <p class="note" id="explanation"></p>
+            <div id="ray-controls">
             <div class="ray-top"><h3>Рентген закупки</h3><output id="ray-weight" for="ray-range">750 г</output></div>
             <label for="ray-range">Пробный вес масла</label>
             <input type="range" id="ray-range" min="600" max="900" step="1" value="750">
             <div class="presets"><button class="small" data-weight="700">700 г</button><button class="small" data-weight="750">750 г</button></div>
-            <div class="offers" id="ray-offers"></div>
+            <div class="offers" id="ray-offers" role="status"></div>
             <p class="note">Пробный вес действует только в Рентгене.</p>
+            </div>
           </details>
-          <details class="fold"><summary>Корзина и доставка</summary><label>Способ получения<select id="delivery"><option value="0">Самовывоз · 0 ₽</option><option value="150">Демодоставка · 150 ₽</option></select></label><p id="cart-total"></p></details>
-          <div class="actions"><button class="small" id="save-order">Сохранить в историю</button><button class="small" id="export-order">Экспорт CSV</button></div><p role="status" id="save-note"></p>
+          <details class="fold" id="shipping" hidden>
+            <summary>Корзина и доставка</summary>
+            <div id="cart-total"></div>
+            <div id="why-not" hidden>
+              <h3>Почему не другой поставщик?</h3>
+              <p class="note"></p>
+            </div>
+          </details>
+          <div class="actions"><button class="small" id="save-order">Сохранить в историю</button><button class="small" id="export-order">Экспорт CSV</button></div><p role="status" id="save-note"></p><p role="status" id="export-note"></p>
         </article>
         <footer><a class="footer-brand" href="#top">Снабозавр</a><a class="text-button" href="#top">Наверх <span aria-hidden="true">↑</span></a></footer>
       </div>
     </section>
     <section class="work-view" id="history" hidden>
-      <p class="kicker">Локальные демоданные</p><h1>История закупок</h1><div id="order-list"></div>
+      <p class="kicker">На этом устройстве</p><h1>История закупок</h1><div id="order-list"></div>
     </section>
     <section class="work-view" id="radar" hidden>
-      <p class="kicker">Демокаталоги · Масло 82,5%</p><h1>Радар цен</h1><div id="radar-list"></div>
+      <p class="kicker">Актуальные цены · Масло 82,5%</p><h1>Радар цен</h1><div id="radar-list"></div>
     </section>
     <section class="work-view" id="receiving" hidden>
       <p class="kicker">Демопоставка</p><h1>ДиноПриёмка</h1>
@@ -141,9 +160,9 @@
   </dialog>
 
   <dialog id="catalog" aria-labelledby="catalog-title">
-    <div class="dialog-top"><span>Локальный каталог</span><button class="close" aria-label="Закрыть каталог" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+    <div class="dialog-top"><span>АвтоСнаб</span><button class="close" aria-label="Закрыть каталог" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></div>
     <h2 id="catalog-title">Каталог</h2>
-    <p class="dialog-intro">Сливочное масло 82,5%. Два предложения для демозаявки. Поставщики и цены условные.</p>
+    <p class="dialog-intro">Предложения поставщиков из учебного каталога. Цены указаны за упаковку.</p>
     <div id="catalog-items"></div>
     <a class="button ink-button dialog-purchase" href="#purchase">К заявке <svg aria-hidden="true"><use href="#arrow"/></svg></a>
   </dialog>
@@ -151,7 +170,7 @@
     <div class="dialog-top"><span>Снабозавр</span><button class="close" aria-label="Закрыть описание проекта" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></div>
     <h2 id="about-title">О проекте</h2>
     <p class="about-lead">Снабозавр помогает кухне выбирать продукты с учётом фасовки и цены.</p>
-    <p class="dialog-intro">Это локальный прототип ИИ-закупщика. В демоверсии расчёт выполняется по заданным правилам. Подключения к ИИ и поставщикам нет.</p>
+    <p class="dialog-intro">Учебный расчёт по каталогу АвтоСнаба. Сервис не отправляет заказы поставщикам.</p>
     <p class="dialog-intro">Попробуйте заявку на 750 г сливочного масла. Снабозавр округлит количество до целых упаковок, сравнит суммы и покажет остаток.</p>
     <a class="button ink-button dialog-purchase" href="#purchase">Начать закупку <svg aria-hidden="true"><use href="#arrow"/></svg></a>
   </dialog>

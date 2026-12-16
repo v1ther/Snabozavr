@@ -2,7 +2,7 @@
 
 import re
 from collections import OrderedDict
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from secrets import token_urlsafe
 from threading import Lock
 
@@ -18,7 +18,13 @@ PREFIX = re.compile(
 )
 
 
-def updated_request(text: str, previous: Request | None) -> Request:
+@dataclass(frozen=True)
+class ChatOrder:
+    request: Request
+    request_text: str
+
+
+def updated_request(text: str, previous: ChatOrder | None) -> ChatOrder:
     message = normalize(text).strip(" \n\t.!?")
     change, separator, old = message.partition(" вместо ")
     try:
@@ -29,7 +35,7 @@ def updated_request(text: str, previous: Request | None) -> Request:
     if "товар" in request.required:
         if separator or re.search(r"\bи\b|[;+\n]", change):
             raise ValueError(CLARIFY)
-        return request
+        return ChatOrder(request, text.strip())
 
     if previous is None:
         raise ValueError(FULL_REQUEST)
@@ -37,7 +43,7 @@ def updated_request(text: str, previous: Request | None) -> Request:
     # характеристики и названия товаров, приняв их за такую правку.
     measure = MEASURE.search(change)
     if (
-        request.unit != previous.unit
+        request.unit != previous.request.unit
         or not PREFIX.fullmatch(change[: measure.start()])
         or change[measure.end() :].strip(" ,.") not in ("", "пожалуйста")
     ):
@@ -49,29 +55,44 @@ def updated_request(text: str, previous: Request | None) -> Request:
         if not MEASURE.fullmatch(old):
             raise ValueError(CLARIFY)
         original = parse(old)
-        if (original.quantity, original.unit) != (previous.quantity, previous.unit):
+        if (original.quantity, original.unit) != (
+            previous.request.quantity,
+            previous.request.unit,
+        ):
             raise ValueError(CLARIFY)
-    return replace(previous, quantity=request.quantity)
+    # Экспорт и повтор принимают полную заявку. Для «45 куриных яиц»
+    # сохраняем название товара, которое одновременно служит единицей.
+    source = normalize(previous.request_text)
+    old_measure = MEASURE.search(source)
+    if request.unit == "pcs":
+        resolved = (
+            source[: old_measure.start(1)] + measure[1] + source[old_measure.end(1) :]
+        )
+    else:
+        resolved = (
+            source[: old_measure.start()] + measure[0] + source[old_measure.end() :]
+        )
+    return ChatOrder(replace(previous.request, quantity=request.quantity), resolved)
 
 
 class Sessions:
     def __init__(self, capacity: int = 1000):
         self._capacity = capacity
-        self._requests: OrderedDict[str, Request] = OrderedDict()
+        self._requests: OrderedDict[str, ChatOrder] = OrderedDict()
         self._lock = Lock()
 
-    def update(self, session_id: str | None, text: str) -> tuple[str, Request]:
+    def update(self, session_id: str | None, text: str) -> tuple[str, ChatOrder]:
         with self._lock:
             if session_id is not None and session_id not in self._requests:
                 raise ValueError(
                     "Сессия не найдена. " + FULL_REQUEST + " Не передавайте session_id."
                 )
-            request = updated_request(
+            order = updated_request(
                 text, self._requests[session_id] if session_id else None
             )
             key = session_id or token_urlsafe(24)
-            self._requests[key] = request
+            self._requests[key] = order
             self._requests.move_to_end(key)
             if len(self._requests) > self._capacity:
                 self._requests.popitem(last=False)
-            return key, request
+            return key, order

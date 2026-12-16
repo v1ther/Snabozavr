@@ -42,6 +42,30 @@ class ChatTests(ApiTest):
         self.assertEqual(third["recommendation"]["offer_id"], "P021")
         self.assertIsNone(third["alternative"])
 
+    async def test_recalculation_can_be_replayed_as_a_full_order(self):
+        cases = [
+            ("750 г масла 82,5%", "А давай 0,9 кг"),
+            ("45 куриных яиц С1", "60 шт"),
+            ("5 кг филе куриной грудки охлаждённого, можно замороженное", "25 кг"),
+        ]
+        for text, change in cases:
+            with self.subTest(text=text):
+                first = await self.post("chat", text)
+                updated = await self.post(
+                    "chat", change, session_id=first["session_id"]
+                )
+                self.assertEqual(updated["text"], change)
+                repeated = await self.post("compare", updated["request_text"])
+                for key in (
+                    "required",
+                    "replacement",
+                    "requested_quantity",
+                    "unit",
+                    "recommendation",
+                    "alternative",
+                ):
+                    self.assertEqual(repeated[key], updated[key])
+
     async def test_no_history_or_unknown_session(self):
         for fields in ({}, {"session_id": "unknown"}):
             reply = await self.post("chat", "А давай 900 г", **fields)

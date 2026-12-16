@@ -113,6 +113,7 @@ class ChatRequest(CompareRequest):
 
 class ChatResult(Comparison):
     session_id: str
+    request_text: str = Field(description="Полная заявка для повтора и экспорта")
 
 
 class ChatClarification(BaseModel):
@@ -124,11 +125,13 @@ class ChatClarification(BaseModel):
 @app.post("/api/v1/chat", summary="Подобрать товар или изменить количество в диалоге")
 def chat(body: ChatRequest) -> ChatResult | ChatClarification:
     try:
-        session_id, request = sessions.update(body.session_id, body.text)
+        session_id, order = sessions.update(body.session_id, body.text)
     except ValueError as exc:
         return ChatClarification(session_id=body.session_id, explanation=str(exc))
-    result = comparison(body.text, request)
-    return ChatResult(session_id=session_id, **result.model_dump())
+    result = comparison(body.text, order.request)
+    return ChatResult(
+        session_id=session_id, request_text=order.request_text, **result.model_dump()
+    )
 
 
 class CartRequest(BaseModel):

@@ -240,3 +240,27 @@ th:first-child { text-align:left; }
   .receipt { padding:15px; }
 }
 @media print { main { padding-top:0; } .fold,.receipt .actions,#save-note,.work-view { display:none; } }
+
+/* Длинные названия из каталога и суммы полной корзины. */
+.section-rule button svg { vertical-align: middle; transform: rotate(-45deg); }
+.receipt-product, .row-main, .order-card h2, #error-message, #request-hint { overflow-wrap: anywhere; }
+.row-detail, #explanation, #why-not p, #trade-off { overflow-wrap: anywhere; }
+#trade-off, #why-not { padding: 12px 0 18px; }
+#trade-off, #export-note { color: #961633; }
+#order-form[aria-busy=true] button[type=submit], #export-order:disabled { cursor: progress; }
+#ray-offers > p { grid-column: 1 / -1; }
+.option:only-child { grid-column: 1 / -1; }
+@media(max-width:760px) {
+  .invoice-body { gap: 0; }
+  .invoice-total, .receipt-top { flex-wrap: wrap; }
+  .invoice-total strong { font-size: clamp(30px, 9vw, 48px); }
+  .mode { max-width: 80px; font-size: 10px; }
+}
+@media(max-width:440px) {
+  .comparison-row, .catalog-row { grid-template-columns: 1fr; gap: 5px; }
+  .action-grid label, .action-grid input { min-width: 0; max-width: 100%; }
+}
+@media print {
+  .app-bar, #export-note, #shipping summary { display: none; }
+  #shipping { display: block; }
+}
