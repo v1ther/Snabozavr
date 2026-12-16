@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 991 186" preserveAspectRatio="none" fill="#f8edda">
+  <defs>
+    <path id="a" fill-rule="evenodd" d="M0 186 22 0H89l22 186H72l-3-34H40l-3 34Zm43-66h23L55 31Z"/>
+  </defs>
+  <!-- Letterforms cut specifically for the poster. -->
+  <path d="M99 68H60V40q0-8-9-8t-9 8v106q0 8 9 8t9-8v-31h39v28q0 43-48 43T2 144V42Q2 0 51 0t48 42Z"/>
+  <path d="M110 0h39v72h23V0h40v186h-40v-78h-23v78h-39Z"/>
+  <use href="#a" x="219"/>
+  <path fill-rule="evenodd" d="M338 0h93v34h-54v32h16q46 0 46 42v34q0 44-45 44h-56Zm39 99v54h11q11 0 11-13v-28q0-13-11-13Z"/>
+  <path fill-rule="evenodd" d="M449 44Q449 0 500 0t51 44v98q0 44-51 44t-51-44Zm40-3v103q0 10 11 10t11-10V41q0-10-11-10t-11 10Z"/>
+  <path d="M561 60V44q0-44 49-44t49 43v18q0 23-22 30 24 7 24 32v19q0 44-51 44t-51-44v-22h40v24q0 11 11 11t11-11v-22q0-14-15-14h-15V75h15q13 0 13-14V42q0-11-10-11t-10 11v18Z"/>
+  <use href="#a" x="668"/>
+  <path fill-rule="evenodd" d="M785 0h53q45 0 45 40v20q0 24-21 31 24 7 24 34v19q0 42-44 42h-57Zm39 33v42h8q12 0 12-13V46q0-13-12-13Zm0 74v46h10q12 0 12-13v-19q0-14-12-14Z"/>
+  <path fill-rule="evenodd" d="M896 0h49q46 0 46 44v41q0 43-45 43h-11v58h-39Zm39 33v61h8q10 0 10-13V45q0-12-10-12Z"/>
+</svg>
