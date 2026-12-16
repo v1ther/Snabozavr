@@ -51,6 +51,22 @@ class CompareAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((other["total_rub"], other["surplus"]), (945, 0.15))
         self.assertEqual((other["extra_rub"], other["surplus_reduction"]), (25, 0.1))
 
+    async def test_milk_processing(self):
+        for text, status, offer, price in [
+            ("12 л молока 3,2%, пастеризованного, не ультрапастеризованного", "exact", "P012", 1056),
+            ("12 л ультрапастеризованного молока 3,2%", "exact", "P013", 1092),
+            ("31 л пастеризованного молока 3,2%, можно ультрапастеризованное", "analog", "P013", 2821),
+        ]:
+            with self.subTest(text=text):
+                result = (await self.post(text)).json()
+                best = result["recommendation"]
+                self.assertEqual((result["status"], best["offer_id"], best["total_rub"]), (status, offer, price))
+
+    async def test_unclear_negation(self):
+        response = await self.post("12 л молока 3,2%, не ультрапастеризованного")
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("Уточните", response.json()["detail"])
+
     async def test_no_match_reason(self):
         for text, reason in [
             (CHICKEN + " 50 кг", "остаток"),

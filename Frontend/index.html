@@ -73,7 +73,7 @@
           </div>
           <form id="order-form" novalidate>
             <label for="request">Заявка кухни</label>
-            <textarea id="request" name="request" rows="3" maxlength="2000" aria-describedby="demo-hint" placeholder="Напишите, что нужно кухне"></textarea>
+            <textarea id="request" name="request" rows="3" maxlength="2000" aria-describedby="demo-hint" placeholder="Введите вашу заявку на закупку…"></textarea>
             <p class="hint" id="demo-hint"><i></i><span id="request-hint">После расчёта можно уточнить количество в этом же поле.</span></p>
             <div class="form-feedback" id="feedback" hidden>
               <p role="alert" id="error-message"></p>
@@ -134,19 +134,19 @@
       </div>
     </section>
     <section class="work-view" id="history" hidden>
-      <p class="kicker">На этом устройстве</p><h1>История закупок</h1><div id="order-list"></div>
+      <p class="kicker">История в этом браузере</p><h1>История закупок</h1><div id="order-list"></div>
     </section>
     <section class="work-view" id="radar" hidden>
       <p class="kicker">Актуальные цены · Масло 82,5%</p><h1>Радар цен</h1><div id="radar-list"></div>
     </section>
     <section class="work-view" id="receiving" hidden>
-      <p class="kicker">Демопоставка</p><h1>ДиноПриёмка</h1>
+      <p class="kicker">Локальная сверка в браузере</p><h1>ДиноПриёмка</h1>
       <label>Заявка<select id="receive-order"></select></label><p id="expected"></p>
       <div class="stepper"><button class="small" id="minus" aria-label="Уменьшить количество">−</button><output id="actual"></output><button class="small" id="plus" aria-label="Увеличить количество">+</button></div>
       <h2>Расхождения</h2><ul id="differences" aria-live="polite"></ul>
     </section>
     <section class="work-view" id="banquet" hidden>
-      <p class="kicker">Деморецепты</p><h1>Закупка под банкет</h1>
+      <p class="kicker">Локальный расчёт рецепта в браузере</p><h1>Закупка под банкет</h1>
       <p class="note">В этих рецептах проверяем сливочное масло 82,5%. Остальные ингредиенты уже есть на кухне.</p>
       <form id="banquet-form">
         <label>Рецепт<select id="recipe"><option value="25">Картофельное пюре · 25 г масла на гостя</option><option value="15">Рис с маслом · 15 г масла на гостя</option></select></label>

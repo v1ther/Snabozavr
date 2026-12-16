@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from .matching import Candidates, Offer, Quote, candidates
-from .parser import BAN, MEASURE, PERMISSION, normalize, parse, product, properties
+from .parser import UnclearNegation, BAN, MEASURE, PERMISSION, normalize, parse, product, properties
 from .tariffs import TARIFFS
 
 
@@ -65,6 +65,8 @@ def prepare(text: str, catalog: list[Offer]) -> list[Line]:
     for part in split_lines(text):
         try:
             request = parse(part)
+        except UnclearNegation as exc:
+            raise ClarificationNeeded(f"«{part}». {exc}") from exc
         except ValueError:
             unclear.append(f"«{part}»")
             continue

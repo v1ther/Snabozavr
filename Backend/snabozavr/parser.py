@@ -214,6 +214,29 @@ def properties(text: str, context: str | None = None) -> dict[str, str]:
     return result
 
 
+class UnclearNegation(ValueError):
+    def __init__(self):
+        super().__init__("Уточните требуемую характеристику и какие варианты допустимы на замену.")
+
+
+def resolve_negation(main: str, alternate: str) -> str:
+    if not re.search(r"\bне\b", main + " " + alternate):
+        return main
+    # Обрабатываем короткое отрицание известного способа обработки.
+    # Положительное требование должно само исключать запрещённый вариант.
+    if re.search(r"\bне\b", alternate):
+        raise UnclearNegation()
+    negative = re.compile(r"\bне\s+([\w/]+)(?=\s*(?:[,.;!?]|$))")
+    excluded = [properties(m[1], product(main)).get("обработка") for m in negative.finditer(main)]
+    positive = negative.sub(" ", main)
+    allowed = properties(positive).get("обработка")
+    substitute = properties(alternate, product(positive)).get("обработка", allowed)
+    if (not allowed or not excluded or None in excluded or allowed in excluded
+            or substitute in excluded or re.search(r"\bне\b", positive)):
+        raise UnclearNegation()
+    return positive
+
+
 def parse(raw: str) -> Request:
     text = normalize(raw)
     measures = list(MEASURE.finditer(text))
@@ -238,6 +261,7 @@ def parse(raw: str) -> Request:
         main, alternate = text[: permission.start()], text[permission.end() :]
     else:
         main, alternate = text, ""
+    main = resolve_negation(main, alternate)
     required = properties(main)
     kind = required.get("товар")
     if kind == "масло":

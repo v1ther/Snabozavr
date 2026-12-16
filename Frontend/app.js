@@ -213,7 +213,6 @@ async function single(text, signal) {
   return result;
 }
 
-requestField.value = requestFor(750);
 requestField.addEventListener('input', clearResult);
 mode.addEventListener('change', resetConversation);
 $('#new-dialog').onclick = () => startDraft('');

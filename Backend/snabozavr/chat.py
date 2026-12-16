@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from secrets import token_urlsafe
 from threading import Lock
 
-from .parser import MEASURE, Request, normalize, parse
+from .parser import UnclearNegation, MEASURE, Request, normalize, parse
 
 FULL_REQUEST = "Пришлите полную заявку с товаром, количеством и единицей измерения."
 CLARIFY = (
@@ -29,6 +29,8 @@ def updated_request(text: str, previous: ChatOrder | None) -> ChatOrder:
     change, separator, old = message.partition(" вместо ")
     try:
         request = parse(change)
+    except UnclearNegation:
+        raise
     except ValueError as exc:
         raise ValueError(CLARIFY if previous else FULL_REQUEST) from exc
 
