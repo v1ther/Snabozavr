@@ -100,12 +100,16 @@ def candidates(request: Request, catalog: list[Offer]) -> Candidates:
     )
 
 
+def price_order(quote: Quote) -> tuple[Decimal, str]:
+    return quote.total_rub, quote.offer.offer_id
+
+
 def select(request: Request, catalog: list[Offer]) -> Result:
     options = candidates(request, catalog)
     if not options.quotes:
         return Result(options.status, options.explanation)
 
-    best = min(options.quotes, key=lambda q: (q.total_rub, q.offer.offer_id))
+    best = min(options.quotes, key=price_order)
     alternative = min(
         (q for q in options.quotes if q.surplus < best.surplus),
         key=lambda q: (q.surplus, q.total_rub, q.offer.offer_id),

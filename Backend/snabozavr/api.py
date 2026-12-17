@@ -1,15 +1,18 @@
+from dataclasses import replace
+from decimal import Decimal
+from math import isfinite
 from typing import Literal
 
 from fastapi import HTTPException, Response
 from fastapi import Request as HTTPRequest
 from fastapi_offline import FastAPIOffline
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from .cart import CartTotals, ClarificationNeeded, Line, NoCart, optimize, prepare
+from .cart import CartTotals, ClarificationNeeded, Line, NoCart, optimize, prepare, split_lines
 from .catalog import load_catalog
 from .chat import Sessions
 from .export import order_csv
-from .matching import Quote, select
+from .matching import MatchStatus, Quote, candidates, price_order, select
 from .parser import Request, parse
 from .supplier_comparison import SupplierComparison, explain_swap
 
@@ -104,6 +107,62 @@ def comparison(text: str, request: Request) -> Comparison:
         explanation=result.explanation,
         recommendation=Recommendation.from_quote(best) if best else None,
         alternative=alternative,
+    )
+
+
+BaseUnit = Literal["kg", "l", "pcs"]
+
+
+class XrayRequest(CompareRequest, extra="forbid"):
+    unit: BaseUnit = Field(description="Базовая единица исходной позиции")
+    trial_quantity: Decimal = Field(
+        gt=0, max_digits=18, allow_inf_nan=False, examples=[0.9],
+        description="Пробное количество в базовой единице заявки (кг, л или шт.).",
+    )
+
+    @field_validator("trial_quantity", mode="before", json_schema_input_type=int | float)
+    @classmethod
+    def validate_number(cls, value):
+        if type(value) not in (int, float) or (isinstance(value, float) and not isfinite(value)):
+            raise HTTPException(422, "Передайте конечное положительное число в trial_quantity.")
+        return value
+
+
+class XrayResult(BaseModel):
+    text: str
+    trial_quantity: float
+    unit: BaseUnit
+    status: MatchStatus
+    explanation: str
+    recommendation: Recommendation | None
+    alternatives: list[Recommendation]
+
+
+@app.post("/api/v1/xray/compare", summary="Пробный подбор одной позиции без доставки")
+def xray_compare(body: XrayRequest) -> XrayResult:
+    if len(split_lines(body.text)) != 1:
+        raise HTTPException(422, "Для пробного пересчёта передайте одну позицию.")
+    original = parse_request(body.text)
+    if "товар" not in original.required:
+        raise HTTPException(422, "Уточните товар в исходной позиции.")
+    if body.unit != original.unit:
+        raise HTTPException(422, f"Для этой позиции передайте unit={original.unit}.")
+    if original.unit == "pcs" and body.trial_quantity != body.trial_quantity.to_integral_value():
+        raise HTTPException(422, "Укажите целое число штук.")
+    trial = replace(original, quantity=body.trial_quantity)
+    options = candidates(trial, catalog)
+    offers = [
+        Recommendation.from_quote(quote)
+        for quote in sorted(options.quotes, key=price_order)
+    ]
+    return XrayResult(
+        text=body.text,
+        trial_quantity=trial.quantity,
+        unit=trial.unit,
+        status=options.status,
+        explanation=options.explanation,
+        recommendation=offers[0] if offers else None,
+        alternatives=offers[1:],
     )
 
 
