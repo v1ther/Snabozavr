@@ -1,5 +1,5 @@
 import { calculate, downloadCsv } from './api.js';
-import { loadCatalog, packs, quantity, requestFor, rubles } from './catalog.js';
+import { loadCatalog, quantity, requestFor, rubles } from './catalog.js';
 
 const $ = selector => document.querySelector(selector);
 const form = $('#order-form');
@@ -112,12 +112,67 @@ function selection(item) {
   return item.supplier_id + ' · ' + item.offer_id;
 }
 
-function itemDetails(item) {
-  return selection(item) + ' · ' + packs(item) + ' · факт ' + quantity(item.quantity, item.unit)
-    + ' · сверх заявки ' + quantity(item.surplus, item.unit);
+const packSymbols = new Map([
+  ['Молоко', 'pack-milk'],
+  ['Мука', 'pack-flour'],
+  ['Яйца', 'pack-eggs'],
+  ['Томаты', 'pack-tomatoes'],
+  ['Курица', 'pack-chicken'],
+  ['Сливки', 'pack-cream'],
+  ['Сыр', 'pack-cheese'],
+  ['Масло растительное', 'pack-oil'],
+  ['Рис', 'pack-rice']
+]);
+
+function packIllustration(item, category) {
+  const symbol = category === 'Масло сливочное'
+    ? (item.pack_quantity >= 1 ? 'ray-block' : 'ray-foil')
+    : packSymbols.get(category) ?? 'pack-box';
+  const art = document.createElement('div');
+  art.className = 'pack-art';
+  art.setAttribute('aria-hidden', 'true');
+  const count = item.packs > 5 ? 1 : item.packs;
+  const ns = 'http://www.w3.org/2000/svg';
+  for (let i = 0; i < count; i++) {
+    const svg = document.createElementNS(ns, 'svg');
+    const use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', '#' + symbol);
+    svg.append(use);
+    art.append(svg);
+  }
+  if (item.packs > 5) art.append(textElement('span', '× ' + item.packs));
+  return art;
 }
 
-function renderSingle(result) {
+function packCard(item, category, label) {
+  const card = document.createElement('article');
+  card.className = 'pack-card';
+  const meta = textElement('div', selection(item), 'pack-meta');
+  if (label) meta.append(textElement('span', label));
+  card.append(
+    meta,
+    textElement('h4', item.name),
+    packIllustration(item, category),
+    textElement('strong', rubles(item.total_rub)),
+    textElement('p', item.packs + ' уп. по ' + rubles(item.pack_price_rub) + ' · всего ' + quantity(item.quantity, item.unit))
+  );
+  if (item.surplus != null) {
+    card.append(textElement('p', item.surplus > 0
+      ? 'Сверх заявки ' + quantity(item.surplus, item.unit)
+      : 'Без остатка', 'pack-surplus'));
+  }
+  return card;
+}
+
+function packGroup(cards, title) {
+  const group = document.createElement('section');
+  group.className = 'pack-group';
+  if (title) group.setAttribute('aria-label', title);
+  group.append(...cards);
+  return group;
+}
+
+function renderSingle(result, categories) {
   const { recommendation: choice, alternative } = result;
   $('#receipt-product').textContent = choice.name;
   invoice([
@@ -130,12 +185,9 @@ function renderSingle(result) {
     ['Сверх заявки', quantity(choice.surplus, choice.unit)]
   ]);
   $('#comparison-title').textContent = alternative ? 'Сравнение фасовок' : 'Расчёт стоимости';
-  $('#comparison').replaceChildren(...[choice, alternative].filter(Boolean).map(item => {
-    const selected = item === choice;
-    const title = (selected ? 'Выбрано' : 'Меньше излишек') + ' · ' + selection(item);
-    const detail = packs(item) + ' по ' + rubles(item.pack_price_rub) + ' · сверх заявки ' + quantity(item.surplus, item.unit);
-    return priceRow(title, detail, item.total_rub, selected ? 'comparison-row chosen' : 'comparison-row');
-  }));
+  const cards = [packCard(choice, categories.get(choice.offer_id), alternative ? 'Выбрано' : '')];
+  if (alternative) cards.push(packCard(alternative, categories.get(alternative.offer_id), 'Меньший остаток'));
+  $('#comparison').replaceChildren(packGroup(cards, choice.name));
   $('#trade-off').hidden = !alternative;
   if (alternative) {
     $('#trade-off').textContent = 'Излишек меньше на ' + quantity(alternative.surplus_reduction, result.unit)
@@ -144,7 +196,7 @@ function renderSingle(result) {
   $('#explanation').textContent = result.explanation;
 }
 
-function renderCart(result) {
+function renderCart(result, categories) {
   $('#receipt-product').textContent = 'Корзина с доставкой';
   invoice([
     ['Поставщики', result.suppliers.map(s => s.supplier_id).join(', ')],
@@ -152,10 +204,10 @@ function renderCart(result) {
     ['Доставка', rubles(result.delivery_rub)]
   ]);
   $('#comparison-title').textContent = 'Позиции корзины';
-  $('#comparison').replaceChildren(...result.items.map(item => priceRow(
-    item.name, (item.status === 'analog' ? 'Замена · ' : '') + itemDetails(item),
-    item.total_rub, 'comparison-row'
-  )));
+  $('#comparison').replaceChildren(...result.items.map(item => {
+    const card = packCard(item, categories.get(item.offer_id), item.status === 'analog' ? 'Замена' : '');
+    return packGroup([card], item.text);
+  }));
   $('#trade-off').hidden = true;
   $('#cart-total').replaceChildren(...result.suppliers.map(supplier => priceRow(
     supplier.supplier_id, 'Товары ' + rubles(supplier.goods_rub) + ' · доставка ' + rubles(supplier.delivery_rub),
@@ -165,15 +217,15 @@ function renderCart(result) {
   $('#why-not p').textContent = result.why_not?.explanation || '';
 }
 
-function renderReceipt(route, text, result) {
+function renderReceipt(route, text, result, categories) {
   order = { route, text, result };
   const basket = route === 'cart';
   $('#total').textContent = rubles(result.total_rub ?? result.recommendation.total_rub);
   $('#shipping').hidden = !basket;
   $('#shipping').open = basket;
   $('#explanation').hidden = basket;
-  if (basket) renderCart(result);
-  else renderSingle(result);
+  if (basket) renderCart(result, categories);
+  else renderSingle(result, categories);
   receipt.dispatchEvent(new CustomEvent('calculated', { detail: order }));
   receipt.hidden = false;
   if (!$('#purchase').hidden) {
@@ -239,7 +291,11 @@ form.addEventListener('submit', async event => {
       showMessage(result.explanation + (needsProduct ? ' Укажите товар, количество и единицу измерения.' : ''));
       return;
     }
-    renderReceipt(basket ? 'cart' : 'compare', result.request_text || text, result);
+    // A missing catalogue only affects the illustrations.
+    const offers = await loadCatalog().catch(() => []);
+    if (signal.aborted) return;
+    const categories = new Map(offers.map(offer => [offer.offer_id, offer.category]));
+    renderReceipt(basket ? 'cart' : 'compare', result.request_text || text, result, categories);
   } catch (error) {
     if (!signal.aborted) showMessage(error.message);
   } finally {
