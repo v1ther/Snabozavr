@@ -1,5 +1,5 @@
 import { calculate } from './api.js';
-import { startDraft } from './app.js';
+import { closeDialog, startDraft } from './app.js';
 import { loadCatalog, packs, quantity, requestFor, rubles } from './catalog.js';
 
 const $ = selector => document.querySelector(selector);
@@ -8,7 +8,10 @@ let currentView = 'home';
 const positions = new Map();
 function showView(id) {
   const menu = $('#sections');
-  if (menu.open) menu.close();
+  if (menu.open) {
+    closeDialog(menu).then(closed => { if (closed) showView(id); });
+    return;
+  }
   if (id === currentView) return;
   positions.set(currentView, window.scrollY);
   document.getElementById(currentView).hidden = true;
@@ -116,8 +119,46 @@ function showRay(grams) {
     }
   }, 140);
 }
+// Measure both native states so wrapping text and different screen widths need no height limits.
+for (const fold of document.querySelectorAll('.fold')) {
+  const summary = fold.querySelector('summary');
+  let animation;
+  let expanding;
+  summary.addEventListener('click', event => {
+    if (motion.matches) return;
+    event.preventDefault();
+    expanding = animation ? !expanding : !fold.open;
+    const from = fold.getBoundingClientRect().height;
+    animation?.cancel();
+    fold.open = true;
+    const style = getComputedStyle(fold);
+    const to = expanding ? fold.getBoundingClientRect().height
+      : summary.getBoundingClientRect().height + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+        + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    fold.style.overflow = 'clip';
+    animation = fold.animate({ height: [from + 'px', to + 'px'] }, {
+      duration: 200, easing: 'ease-out'
+    });
+    animation.onfinish = event => {
+      if (event.target !== animation) return;
+      fold.open = expanding;
+      fold.style.overflow = '';
+      animation = null;
+    };
+  });
+  motion.addEventListener('change', () => animation?.finish());
+  if (fold.closest('#receipt')) {
+    $('#receipt').addEventListener('calculated', () => {
+      animation?.cancel();
+      animation = null;
+      fold.style.overflow = '';
+    });
+  }
+}
 ray.addEventListener('toggle', () => {
-  if (ray.open) ray.querySelector('.presets').scrollIntoView({block: 'nearest'});
+  if (ray.open) ray.querySelector('.presets').scrollIntoView({
+    block: 'nearest', behavior: motion.matches ? 'instant' : 'smooth'
+  });
 });
 range.addEventListener('pointerdown', () => cancelAnimationFrame(presetFrame));
 range.oninput = () => { cancelAnimationFrame(presetFrame); showRay(+range.value); };
@@ -289,6 +330,62 @@ $('#receive-order').onchange = () => renderReceiving();
 $('#plus').onclick = () => renderReceiving(1);
 $('#minus').onclick = () => renderReceiving(-1);
 renderHistory();
+
+// Labels and arrow keys use native radio activation. A drag commits just once on release.
+const units = $('.price-units');
+const radios = [...units.querySelectorAll('input')];
+let drag;
+let suppressClick = false;
+units.addEventListener('pointerdown', event => {
+  const label = event.target.closest('label');
+  if (!label || !event.isPrimary || event.button !== 0 || drag) return;
+  suppressClick = false;
+  label.setPointerCapture(event.pointerId);
+  drag = {
+    id: event.pointerId, x: event.clientX, width: label.getBoundingClientRect().width,
+    start: radios[1].checked ? 1 : 0
+  };
+});
+
+function moveThumb(event) {
+  const dx = event.clientX - drag.x;
+  if (!drag.moved && Math.abs(dx) < 4) return;
+  drag.moved = true;
+  const position = Math.max(0, Math.min(1, drag.start + dx / drag.width));
+  drag.index = Math.round(position);
+  units.classList.add('dragging');
+  units.style.setProperty('--drag', position * 100 + '%');
+  radios.forEach((radio, i) => radio.parentElement.classList.toggle('target', i === drag.index));
+}
+units.addEventListener('pointermove', event => {
+  if (drag?.id === event.pointerId) moveThumb(event);
+});
+
+function finishDrag(event) {
+  if (drag?.id !== event.pointerId) return;
+  const commit = event.type === 'pointerup';
+  if (commit) moveThumb(event);
+  const { moved, index } = drag;
+  drag = null;
+  if (!moved) return;
+  units.classList.remove('dragging');
+  units.style.removeProperty('--drag');
+  for (const radio of radios) radio.parentElement.classList.remove('target');
+  if (!commit) return;
+  suppressClick = true;
+  radios[index].focus({ preventScroll: true });
+  if (!radios[index].checked) radios[index].click();
+}
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  units.addEventListener(type, finishDrag);
+}
+units.addEventListener('click', event => {
+  // A captured pointer can still click its original label after a drag.
+  if (suppressClick && event.detail) {
+    event.preventDefault();
+    suppressClick = false;
+  }
+});
 
 async function renderRadar() {
   const list = $('#radar-list');
