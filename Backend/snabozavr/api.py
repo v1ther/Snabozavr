@@ -272,7 +272,7 @@ def cart(body: CartRequest) -> CartResponse:
 
 
 class CompareExportRequest(CompareRequest, extra="forbid"):
-    pass
+    offer_id: str | None = None
 
 
 class CartExportRequest(CartRequest, extra="forbid"):
@@ -314,7 +314,7 @@ def download(request: HTTPRequest, content: bytes, filename: str) -> Response:
 
 @app.post(
     "/api/v1/compare/export.csv",
-    summary="Скачать основную рекомендацию",
+    summary="Скачать выбранное предложение",
     response_class=Response,
     responses=CSV_RESPONSES,
 )
@@ -322,7 +322,12 @@ def export_compare(body: CompareExportRequest, request: HTTPRequest) -> Response
     result = select(parse_request(body.text), catalog)
     if result.best is None:
         raise HTTPException(422, result.explanation)
-    return download(request, order_csv((result.best,)), "snabozavr-compare.csv")
+    choice = result.best
+    if body.offer_id is not None and body.offer_id != choice.offer.offer_id:
+        choice = result.alternative
+        if choice is None or choice.offer.offer_id != body.offer_id:
+            raise HTTPException(422, "Выбранное предложение недоступно для этой заявки. Повторите подбор.")
+    return download(request, order_csv((choice,)), "snabozavr-compare.csv")
 
 
 @app.post(

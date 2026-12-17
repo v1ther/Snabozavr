@@ -177,14 +177,20 @@ for (const button of document.querySelectorAll('[data-weight]')) {
   };
 }
 
-$('#receipt').addEventListener('calculated', event => {
+function updateOrder(event) {
   order = event.detail;
-  const { result } = order;
-  cancelAnimationFrame(presetFrame);
-  cancelTrial();
   $('#copy-note').textContent = '';
   $('#copy-manual').hidden = true;
   $('#copy-manual').value = '';
+  $('#save-note').textContent = '';
+  $('#save-order').disabled = false;
+}
+$('#receipt').addEventListener('selectionchanged', updateOrder);
+$('#receipt').addEventListener('calculated', event => {
+  updateOrder(event);
+  const { result } = order;
+  cancelAnimationFrame(presetFrame);
+  cancelTrial();
   $('#copy-order').textContent = result.suppliers?.length > 1
     ? 'Скопировать заявки поставщикам' : 'Скопировать заявку поставщику';
   ray.open = false;
@@ -194,14 +200,12 @@ $('#receipt').addEventListener('calculated', event => {
     setRayWeight(Math.round(result.requested_quantity * 1000));
     renderRay(result);
   }
-  $('#save-note').textContent = '';
-  $('#save-order').disabled = false;
 });
 
 $('#copy-order').onclick = async () => {
   const receipt = order;
   const { result } = receipt;
-  const items = result.items || [result.recommendation];
+  const items = result.items || [order.choice];
   const bySupplier = new Map();
   for (const item of items) {
     if (!bySupplier.has(item.supplier_id)) bySupplier.set(item.supplier_id, []);
@@ -241,9 +245,10 @@ $('#save-order').onclick = () => {
   const { text, route, result } = order;
   const record = {
     id: crypto.randomUUID(), label: new Date().toLocaleString('ru-RU'), text, route,
-    items: result.items || [result.recommendation],
-    total: result.total_rub ?? result.recommendation.total_rub,
-    alternative: result.alternative, why: result.why_not?.explanation
+    items: result.items || [order.choice],
+    total: result.total_rub ?? order.choice.total_rub,
+    alternative: order.choice === result.alternative ? result.recommendation : result.alternative,
+    choseAlternative: Boolean(order.choice && order.choice === result.alternative), why: result.why_not?.explanation
   };
   orders.unshift(record);
   let note = 'Заявка сохранена на этом устройстве.';
@@ -286,7 +291,7 @@ function renderHistory() {
     const plan = card.querySelector('.backup');
     const backup = record.alternative;
     card.querySelector('.plan').hidden = !backup && !record.why;
-    plan.textContent = backup ? 'Меньше излишек у ' + backup.supplier_id + ' · ' + packs(backup) + ' за ' + rubles(backup.total_rub) + ', сверх заявки ' + quantity(backup.surplus, backup.unit) + '.' : record.why || '';
+    plan.textContent = backup ? (record.choseAlternative ? 'Дешевле у ' : 'Меньше излишек у ') + backup.supplier_id + ' · ' + packs(backup) + ' за ' + rubles(backup.total_rub) + ', сверх заявки ' + quantity(backup.surplus, backup.unit) + '.' : record.why || '';
     if (record.why) card.querySelector('.plan').textContent = 'Почему этот поставщик?';
     card.querySelector('.plan').onclick = () => { plan.hidden = !plan.hidden; };
     record.items.forEach((item, index) => {

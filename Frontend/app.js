@@ -233,8 +233,12 @@ function packGroup(cards, title) {
   return group;
 }
 
-function renderSingle(result, categories) {
-  const { recommendation: choice, alternative } = result;
+function renderSingle({ result, categories, choice }) {
+  const { recommendation, alternative } = result;
+  $('#total').textContent = rubles(choice.total_rub);
+  for (const button of $('#offer-switch').children) {
+    button.setAttribute('aria-pressed', String(result[button.dataset.choice] === choice));
+  }
   $('#receipt-product').textContent = choice.name;
   invoice([
     ['Поставщик', selection(choice)],
@@ -246,15 +250,16 @@ function renderSingle(result, categories) {
     ['Сверх заявки', quantity(choice.surplus, choice.unit)]
   ]);
   $('#comparison-title').textContent = alternative ? 'Сравнение фасовок' : 'Расчёт стоимости';
-  const cards = [packCard(choice, categories, alternative ? 'Выбрано' : '')];
-  if (alternative) cards.push(packCard(alternative, categories, 'Меньший остаток'));
+  const cards = [packCard(recommendation, categories, choice === recommendation ? 'Выбрано' : 'Дешевле')];
+  if (alternative) cards.push(packCard(alternative, categories, choice === alternative ? 'Выбрано' : 'Меньше излишка'));
   $('#comparison').replaceChildren(packGroup(cards, choice.name));
   $('#trade-off').hidden = !alternative;
   if (alternative) {
     $('#trade-off').textContent = 'Излишек меньше на ' + quantity(alternative.surplus_reduction, result.unit)
       + (alternative.extra_rub ? ' за доплату ' + rubles(alternative.extra_rub) : ' без доплаты') + '.';
   }
-  $('#explanation').textContent = result.explanation;
+  $('#explanation').textContent = choice === recommendation ? result.explanation
+    : 'Выбрано предложение с меньшим излишком. ' + $('#trade-off').textContent;
 }
 
 function renderCart(result, categories) {
@@ -279,18 +284,31 @@ function renderCart(result, categories) {
 }
 
 function renderReceipt(route, text, result, categories) {
-  order = { route, text, result };
+  order = { route, text, result, categories, choice: result.recommendation };
   const basket = route === 'cart';
-  $('#total').textContent = rubles(result.total_rub ?? result.recommendation.total_rub);
+  $('#offer-switch').hidden = basket || !result.alternative;
+  if (basket) $('#total').textContent = rubles(result.total_rub);
   $('#shipping').hidden = !basket;
   $('#shipping').open = basket;
   $('#reason').hidden = basket;
   $('#reason').open = false;
   if (basket) renderCart(result, categories);
-  else renderSingle(result, categories);
+  else renderSingle(order);
   receipt.dispatchEvent(new CustomEvent('calculated', { detail: order }));
   reveal(receipt, receipt);
 }
+
+$('#offer-switch').onclick = event => {
+  const choice = order?.result[event.target.dataset.choice];
+  if (!choice || choice === order.choice) return;
+  activeRequest.abort();
+  activeRequest = new AbortController();
+  order = { ...order, choice };
+  renderSingle(order);
+  $('#export-order').disabled = false;
+  $('#export-note').textContent = '';
+  receipt.dispatchEvent(new CustomEvent('selectionchanged', { detail: order }));
+};
 
 function detectMode(text) {
   if (/\sи\s|[;\n]|\s\+\s/iu.test(text)) return 'cart';
@@ -376,7 +394,7 @@ $('#export-order').onclick = async () => {
   button.disabled = true;
   $('#export-note').textContent = 'Готовим CSV…';
   try {
-    await downloadCsv(order.route, order.text, signal);
+    await downloadCsv(order.route, order.text, signal, order.choice?.offer_id);
     if (!signal.aborted) $('#export-note').textContent = 'Файл готов.';
   } catch (error) {
     if (!signal.aborted) $('#export-note').textContent = error.message;

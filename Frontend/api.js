@@ -25,8 +25,8 @@ export async function calculate(route, text, signal, sessionId) {
   return response.json();
 }
 
-export async function downloadCsv(route, text, signal) {
-  const response = await send(route + '/export.csv', { text }, signal, 'text/csv');
+export async function downloadCsv(route, text, signal, offerId) {
+  const response = await send(route + '/export.csv', { text, offer_id: offerId }, signal, 'text/csv');
   const blob = await response.blob();
   if (signal.aborted) return;
   const url = URL.createObjectURL(blob);

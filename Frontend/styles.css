@@ -726,3 +726,6 @@ th:first-child { text-align:left; }
   .app-bar, #export-note, #shipping summary { display: none; }
   #shipping { display: block; }
 }
+
+#offer-switch { margin-block: .6rem; }
+#offer-switch [aria-pressed="true"] { background: var(--ink, #24231f); color: white; }

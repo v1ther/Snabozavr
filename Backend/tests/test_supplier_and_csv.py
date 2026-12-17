@@ -90,8 +90,8 @@ class SupplierComparisonTests(ApiCase):
 
 
 class CsvTests(ApiCase):
-    async def download(self, route, text):
-        response = await self.client.post(f"{route}/export.csv", json={"text": text})
+    async def download(self, route, text, **fields):
+        response = await self.client.post(f"{route}/export.csv", json={"text": text, **fields})
         self.assertEqual(response.status_code, 200, response.text)
         self.assertTrue(response.headers["content-type"].startswith("text/csv"))
         self.assertEqual(
@@ -101,6 +101,19 @@ class CsvTests(ApiCase):
         self.assertTrue(response.content.startswith(codecs.BOM_UTF8))
         stream = StringIO(response.content.decode("utf-8-sig"), newline="")
         return list(csv.DictReader(stream, delimiter=";"))
+
+    async def test_selected_compare_offer(self):
+        for grams in (750, 900):
+            text = BUTTER.replace("750", str(grams))
+            row, = await self.download("compare", text, offer_id="P021")
+            self.assertEqual((row["offer_id"], row["Поставщик"], row["Упаковок"],
+                              row["Стоимость товаров, ₽"]), ("P021", "S4", "5", "945"))
+
+    async def test_invalid_selected_offer(self):
+        for offer_id in ("P011", "missing"):
+            response = await self.client.post("compare/export.csv", json={"text": BUTTER, "offer_id": offer_id})
+            self.assertEqual(response.status_code, 422)
+            self.assertIn("предложение недоступно", response.json()["detail"])
 
     async def test_single_main_recommendation_without_delivery(self):
         rows = await self.download("compare", BUTTER)
