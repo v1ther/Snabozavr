@@ -536,7 +536,13 @@ th:first-child { text-align:left; }
 #catalog { width: min(820px, calc(100% - 24px)); }
 #catalog[open] { display: flex; flex-direction: column; }
 #catalog .dialog-top h2 { margin: 0; font-size: clamp(26px, 4vw, 48px); }
-#catalog-items { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+#catalog { height: 88svh; }
+.catalog-search { display: grid; gap: 6px; margin-bottom: 12px; font-size: 15px; font-weight: 650; }
+#catalog-query { width: 100%; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 2px; background: #fffbf3; color: var(--ink); font: inherit; font-weight: 400; }
+#catalog-query:focus-visible { outline: 2px solid #852840; outline-offset: 1px; }
+#catalog-empty p { margin: 12px 0; }
+#catalog-clear { color: #852840; }
+#catalog-items { flex: 1; scrollbar-gutter: stable; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 #catalog .catalog-row { grid-template-columns: minmax(0, 1fr) auto; overflow-wrap: anywhere; }
 #comparison, .pack-group { display: grid; gap: 12px; }
 #comparison { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); margin-bottom: 16px; }

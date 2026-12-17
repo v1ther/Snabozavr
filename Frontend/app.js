@@ -59,18 +59,51 @@ for (const dialog of document.querySelectorAll('dialog')) {
   });
 }
 
+const catalogQuery = $('#catalog-query');
+const catalogRows = $('#catalog-rows');
+let catalogLoading = false;
+
+function searchText(value) {
+  return value.toLowerCase().replace(/(\d),(?=\d)/g, '$1.');
+}
+
+function filterCatalog() {
+  const terms = searchText(catalogQuery.value.trim()).split(/\s+/);
+  let matches = 0;
+  for (const row of catalogRows.children) {
+    row.hidden = !terms.every(term => row.dataset.search.includes(term));
+    if (!row.hidden) matches++;
+  }
+  $('#catalog-empty').hidden = !catalogRows.childElementCount || matches > 0;
+  $('#catalog-items').scrollTop = 0;
+}
+
+catalogQuery.addEventListener('input', filterCatalog);
+$('#catalog-clear').onclick = () => {
+  catalogQuery.value = '';
+  filterCatalog();
+  catalogQuery.focus({ preventScroll: true });
+};
+
 $('#catalog').addEventListener('toggle', async () => {
-  if (!$('#catalog').open) return;
-  const list = $('#catalog-items');
-  list.textContent = 'Загружаем каталог…';
+  if (!$('#catalog').open || catalogLoading || catalogRows.childElementCount) return;
+  catalogLoading = true;
+  catalogRows.textContent = 'Загружаем каталог…';
   try {
     const offers = await loadCatalog();
-    list.replaceChildren(...offers.map(offer => priceRow(
-      offer.name, offer.supplier_id + ' · ' + offer.offer_id + ' · в наличии ' + offer.stock_packs + ' уп.',
-      offer.pack_price_rub, 'catalog-row'
-    )));
+    catalogRows.replaceChildren(...offers.map(offer => {
+      const row = priceRow(
+        offer.name, offer.supplier_id + ' · ' + offer.offer_id + ' · в наличии ' + offer.stock_packs + ' уп.',
+        offer.pack_price_rub, 'catalog-row'
+      );
+      row.dataset.search = searchText([offer.name, offer.category, offer.offer_id].join(' '));
+      return row;
+    }));
+    filterCatalog();
   } catch {
-    list.textContent = 'Каталог недоступен. Закройте окно и попробуйте ещё раз.';
+    catalogRows.textContent = 'Каталог недоступен. Закройте окно и попробуйте ещё раз.';
+  } finally {
+    catalogLoading = false;
   }
 });
 

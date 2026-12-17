@@ -412,7 +412,13 @@
     <div class="dialog-top"><h2 id="catalog-title">Каталог</h2><button class="close" aria-label="Закрыть каталог" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></div>
 
     <p class="dialog-intro">Предложения поставщиков из учебного каталога. Цены указаны за упаковку.</p>
-    <div id="catalog-items"></div>
+    <label class="catalog-search">Поиск по каталогу
+      <input id="catalog-query" type="text" placeholder="Например, молоко 3,2% или P022">
+    </label>
+    <div id="catalog-items">
+      <div id="catalog-rows"></div>
+      <div id="catalog-empty" hidden><p role="status">Ничего не найдено</p><button class="small" type="button" id="catalog-clear">Очистить поиск</button></div>
+    </div>
     <a class="button ink-button dialog-purchase" href="#purchase">К заявке <svg aria-hidden="true"><use href="#arrow"/></svg></a>
   </dialog>
   <dialog id="about" aria-labelledby="about-title">
