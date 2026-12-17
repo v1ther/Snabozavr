@@ -4,7 +4,7 @@ const $ = selector => document.querySelector(selector);
 const rubles = n => n.toLocaleString('ru-RU') + ' ₽';
 const pack = n => n === 1000 ? '1 кг' : n + ' г';
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-let currentView = 'purchase';
+let currentView = 'home';
 const positions = new Map();
 function showView(id) {
   const menu = $('#sections');
@@ -23,9 +23,12 @@ function showView(id) {
   heading.tabIndex = -1;
   heading.focus({preventScroll:true});
 }
-$('#sections nav').addEventListener('click', event => {
+document.addEventListener('click', event => {
   const button = event.target.closest('[data-view]');
-  if (button) showView(button.dataset.view);
+  if (button) {
+    event.preventDefault();
+    showView(button.dataset.view);
+  }
 });
 function setDraft(text) {
   showView('purchase');
@@ -41,6 +44,8 @@ $('#import-file').onchange = async event => {
   const input = event.target;
   const file = input.files[0];
   if (!file) return;
+  $('#import-name').textContent = file.name;
+  $('#import-name').title = file.name;
   try {
     if (file.size > 65536) throw new Error('Выберите текстовый файл до 64 КБ.');
     const draft = (await file.text()).trim();
@@ -53,30 +58,62 @@ $('#import-file').onchange = async event => {
 
 let quote, presetFrame = 0;
 const range = $('#ray-range');
+const ray = $('#xray');
+const rayOffers = $('#ray-offers');
+const rayCards = new Map(offers.map(offer => {
+  const large = offer.grams === 1000;
+  const card = document.createElement('article');
+  card.className = 'option';
+  const heading = large ? 'Упаковка ' + pack(offer.grams) : 'Пачки по ' + pack(offer.grams);
+  card.innerHTML = '<h4></h4><div class="parcels" aria-hidden="true"></div><strong></strong><span class="ray-count"></span><span class="ray-surplus"></span>';
+  card.querySelector('h4').textContent = heading;
+  const parcels = card.querySelector('.parcels');
+  const symbol = large ? 'ray-block' : 'ray-foil';
+  const parcel = '<svg class="' + symbol + '"><use href="#' + symbol + '"/></svg>';
+  parcels.innerHTML = parcel.repeat(Math.ceil(Number(range.max) / offer.grams));
+  rayOffers.append(card);
+  return [offer.grams, {
+    card, heading, parcels: parcels.children, price: card.querySelector('strong'),
+    count: card.querySelector('.ray-count'), surplus: card.querySelector('.ray-surplus')
+  }];
+}));
+
 function showRay(grams) {
   range.value = grams;
+  range.setAttribute('aria-valuetext', grams + ' г');
   $('#ray-weight').textContent = grams + ' г';
   const prices = compareOffers(grams);
-  $('#ray-offers').replaceChildren(...offers.map(offer => {
-    const item = prices.find(row => row.grams === offer.grams);
-    const card = document.createElement('div');
-    card.className = 'option' + (item === prices[0] ? ' best' : '');
-    const parcels = '<i></i>'.repeat(item.count);
-    card.innerHTML = '<small>' + (item === prices[0] ? 'Выгоднее' : 'Альтернатива') + '</small><div class="parcels" aria-hidden="true">' + parcels + '</div><b>' + item.count + ' × ' + pack(item.grams) + '</b><strong>' + rubles(item.total) + '</strong><span>Сверх заявки ' + item.surplus + ' г</span>';
-    return card;
-  }));
+  for (const item of prices) {
+    const view = rayCards.get(item.grams);
+    const best = item === prices[0];
+    if (view.card.classList.toggle('best', best)) {
+      rayOffers.classList.toggle('second-wins', view.card === rayOffers.lastElementChild);
+    }
+    view.card.setAttribute('aria-label', view.heading + (best ? ' — выгоднее' : ''));
+    if (view.count.textContent !== item.count + ' шт.') {
+      view.price.textContent = rubles(item.total);
+      view.count.textContent = item.count + ' шт.';
+      Array.from(view.parcels).forEach((parcel, index) => {
+        parcel.classList.toggle('packed', index < item.count);
+      });
+    }
+    view.surplus.textContent = 'Остаток ' + item.surplus + ' г';
+  }
 }
+ray.addEventListener('toggle', () => {
+  if (ray.open) ray.querySelector('.presets').scrollIntoView({block: 'nearest'});
+});
 range.addEventListener('pointerdown', () => cancelAnimationFrame(presetFrame));
 range.oninput = () => { cancelAnimationFrame(presetFrame); showRay(+range.value); };
 for (const button of document.querySelectorAll('[data-weight]')) {
   button.onclick = () => {
     cancelAnimationFrame(presetFrame);
     const from = +range.value, to = Number(button.dataset.weight);
-    if (motion.matches) { showRay(to); return; }
+    if (motion.matches || from === to) { showRay(to); return; }
     const start = performance.now();
     function step(now) {
-      const t = Math.min(1,(now - start) / 360);
-      showRay(Math.round(from + (to - from) * t * (3 - 2*t)));
+      const t = motion.matches ? 1 : Math.min(1, (now - start) / 360);
+      showRay(Math.round(from + (to - from) * t * t * (3 - 2 * t)));
       if (t < 1) presetFrame = requestAnimationFrame(step);
     }
     presetFrame = requestAnimationFrame(step);
@@ -91,6 +128,9 @@ function renderCart() {
 $('#delivery').onchange = renderCart;
 $('#receipt').addEventListener('calculated', event => {
   quote = event.detail;
+  $('#copy-note').textContent = '';
+  $('#copy-manual').hidden = true;
+  $('#copy-manual').value = '';
   cancelAnimationFrame(presetFrame);
   showRay(quote.grams >= 600 && quote.grams <= 900 ? quote.grams : 750);
   $('#xray').open = false;
@@ -98,6 +138,28 @@ $('#receipt').addEventListener('calculated', event => {
   $('#save-order').disabled = false;
   renderCart();
 });
+const packageForms = { one: 'упаковка', few: 'упаковки', many: 'упаковок' };
+const packagePlural = new Intl.PluralRules('ru');
+$('#copy-order').onclick = async () => {
+  const receipt = quote;
+  const { count, grams, total } = receipt.choice;
+  const quantity = count + ' ' + packageForms[packagePlural.select(count)];
+  const text = `Здравствуйте! Нужен товар «${product}»: ${quantity} по ${pack(grams)}, по каталогу ${rubles(total)}. Подскажите, пожалуйста, есть ли в наличии и актуальна ли цена?`;
+  const manual = $('#copy-manual');
+  try {
+    await navigator.clipboard.writeText(text);
+    if (quote !== receipt) return;
+    manual.hidden = true;
+    $('#copy-note').textContent = 'Заявка скопирована';
+  } catch {
+    if (quote !== receipt) return;
+    $('#copy-note').textContent = 'Скопируйте текст заявки вручную.';
+    manual.value = text;
+    manual.hidden = false;
+    manual.focus();
+    manual.select();
+  }
+};
 $('#export-order').onclick = () => {
   const {choice, grams} = quote;
   const delivery = +$('#delivery').value;
@@ -184,14 +246,61 @@ $('#plus').onclick = () => renderReceiving(1);
 $('#minus').onclick = () => renderReceiving(-1);
 renderHistory();
 
-for (const [index, offer] of offers.entries()) {
-  const previous = [179,950][index];
+const previousPrices = { 'Молочный двор': 179, 'Фермерская артель': 950 };
+const radarCatalog = offers.map(offer => {
+  const versions = [previousPrices[offer.supplier], offer.price].map(perPack => ({
+    perPack, perKg: Math.round(perPack * 100000 / offer.grams) / 100
+  }));
+  return { offer, versions };
+});
+const supplierSelect = $('#radar-supplier');
+$('#radar-product').textContent = product;
+for (const [index, { offer, versions }] of radarCatalog.entries()) {
+  supplierSelect.add(new Option(offer.supplier + ' · ' + pack(offer.grams), index));
   const section = document.createElement('article');
   section.className = 'order-card';
   section.innerHTML = '<h2>' + offer.supplier + ' · ' + pack(offer.grams) + '</h2><table><thead><tr><th>Каталог</th><th>За пачку</th><th>За кг</th></tr></thead><tbody>' +
-    [previous,offer.price].map((price,i) => '<tr><th>' + (i ? 'Версия 2' : 'Версия 1') + '</th><td>' + rubles(price) + '</td><td>' + rubles(Math.round(price*100000/offer.grams)/100) + '</td></tr>').join('') + '</tbody></table>';
+    versions.map(({perPack, perKg}, i) => '<tr><th>' + (i ? 'Версия 2' : 'Версия 1') + '</th><td>' + rubles(perPack) + '</td><td>' + rubles(perKg) + '</td></tr>').join('') + '</tbody></table>';
   $('#radar-list').append(section);
 }
+
+const chartColumns = [...document.querySelectorAll('#price-change .price-column')];
+const chartMaximum = Math.max(...radarCatalog.flatMap(({versions}) =>
+  versions.flatMap(({perPack, perKg}) => [perPack, perKg])
+));
+let displayedPrices;
+let chartFrame;
+function drawPrices(values) {
+  displayedPrices = values;
+  chartColumns.forEach((column, i) => {
+    column.querySelector('strong').textContent = rubles(values[i]);
+    column.querySelector('.price-bar').style.setProperty('--share', values[i] / chartMaximum);
+  });
+  const delta = Math.round((values[1] - values[0]) * 100) / 100;
+  const sign = delta < 0 ? '−' : delta > 0 ? '+' : '';
+  $('#radar-delta').textContent = sign + rubles(Math.abs(delta));
+}
+function updatePriceChart() {
+  cancelAnimationFrame(chartFrame);
+  const unit = $('#price-change input:checked').value;
+  const target = radarCatalog[supplierSelect.value].versions.map(version => version[unit]);
+  if (!displayedPrices || motion.matches) {
+    drawPrices(target);
+    return;
+  }
+  const from = displayedPrices;
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - start) / 300);
+    const eased = 1 - (1 - t) ** 3;
+    drawPrices(target.map((price, i) => Math.round((from[i] + (price - from[i]) * eased) * 100) / 100));
+    if (t < 1) chartFrame = requestAnimationFrame(step);
+  }
+  chartFrame = requestAnimationFrame(step);
+}
+$('#price-change').addEventListener('change', updatePriceChart);
+motion.addEventListener('change', () => { if (motion.matches) updatePriceChart(); });
+updatePriceChart();
 
 const banquet = $('#banquet-form');
 function banquetWeight() {
@@ -206,3 +315,13 @@ function renderBanquet() {
 banquet.oninput = renderBanquet;
 banquet.onsubmit = event => { event.preventDefault(); if (banquetWeight()) setDraft(requestFor(banquetWeight())); };
 renderBanquet();
+
+// Open a closed picker with Enter without submitting the surrounding form.
+document.addEventListener('keydown', event => {
+  const picker = event.target;
+  if (event.key === 'Enter' && picker instanceof HTMLSelectElement &&
+      picker.showPicker && !picker.matches(':open')) {
+    event.preventDefault();
+    picker.showPicker();
+  }
+});
