@@ -13,14 +13,42 @@
 <body class="intro-open">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
     <defs>
+    <symbol id="ray-foil" viewBox="0 0 52 38">
+      <g fill="#f8efdd" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5">
+        <path d="M2 14 33 4l16 7-1 16-30 9L2 28Z"/>
+        <path d="m2 14 16 7 31-10M18 21v15M6 17l8 9-9 1m17 4 22-7"/>
+        <path d="m11 11 15 7 9-3-15-7Z" fill="currentColor"/>
+        <path d="m31 8 4 2m0-3 5 2M21 25l9-3m-9 6 13-4m6-4 5-2" stroke-width="1"/>
+      </g>
+    </symbol>
+    <symbol id="ray-block" viewBox="0 0 68 48">
+      <g fill="#f8efdd" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5">
+        <path d="m3 13 40-9 21 9-1 24-39 9L3 36Z"/>
+        <path d="m3 13 21 9 40-9M24 22v24M7 17l12 15-12 1m22 8 29-7"/>
+        <path d="m17 10 20 9 11-2-20-10Z" fill="currentColor"/>
+        <path d="m32 24 22-5v11l-22 5Z"/>
+        <path d="m35 27 15-4m-15 7 11-3m-34 7 7 3m35-23 4 1" stroke-width="1"/>
+      </g>
+    </symbol>
+      <symbol id="print-history" viewBox="0 0 82 60"><path d="M10 15q0-7 7-7h44q8 0 8 7v4H24v27q0 5-5 6H9q-6 0-6-8h13V16q0-8 6-8 M28 25h26m-26 5h20m-20 5h14 M23 45h16 M55 39l-2 7h20l-2-7-5-2v-6q0-7-6-6-5 1-3 7l2 5z M50 48h26v5H50z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+      <symbol id="print-radar" viewBox="0 0 82 60"><path d="M14 47h41l-5-4H38V13h-4v30l-6 4 M12 17l47-7 M11 18 3 35h17z M4 35q5 11 15 0 M57 12l-9 17h19z M48 29q8 12 18 0 M65 35l9-4 6 4-9 16-11-5z M65 42l7 3 M18 49h32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+      <symbol id="print-receiving" viewBox="0 0 82 60"><path d="M5 28l20-6 19 5-18 7z M5 28v19l21 7 18-7V27 M26 34v20 M39 21l18-6 18 5-17 7z M39 21v6m5 10 14 6 17-6V20 M58 27v16 M18 12l17-5 17 5-17 6z M18 12v12m17-6v7m17-13v5 M9 38l4 5 8-8m42-4 3 3 5-7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+      <symbol id="print-banquet" viewBox="0 0 82 60"><path d="M5 39q34-7 70 0l-4 5q-30 7-62 0z M12 46l4 5m49-6-3 6 M9 24q12-5 27 0-1 12-13 13-11 0-14-13z M10 24q12 5 25 0m-17 14h11 M40 21q15-6 31 0-3 14-15 15-12 0-16-15z M41 21q16 5 29 0m-20 16h13 M17 30l4 4m24-8 4 5m1-16 14-11m-8 11L72 5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+      <symbol id="frame-knot" viewBox="0 0 18 18"><path d="M1 17V1h16M5 17V5h12M1 9l8-8 6 6-8 8z" fill="var(--paper)" stroke="currentColor" stroke-width="1"/></symbol>
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
       <symbol id="sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 0v24M0 12h24M3.5 3.5l17 17m0-17-17 17M7.4.9l9.2 22.2M.9 16.6 23.1 7.4M.9 7.4l22.2 9.2M7.4 23.1 16.6.9"/></g></symbol>
       <symbol id="cloud" viewBox="0 0 186 54"><path d="M2 39h62c6 0 6-7 0-7H37c-10 0-10-12 0-12h44c5 0 5-6 0-6H70c-8 0-8-10 0-10h49c6 0 6 8 0 8h-12c-6 0-6 7 0 7h42c9 0 9 10 0 10h-28c-6 0-6 7 0 7h62M17 46h83c6 0 6-7 0-7H83m55 6h21" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/></symbol>
       <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
     </defs>
   </svg>
-  <div class="curtain" aria-hidden="true"></div>
-  <button class="entry" type="button" aria-label="Открыть закупку">
+  <button class="entry" type="button" aria-label="Снабозавр — открыть главную" aria-describedby="entry-hint">
+    <span class="curtain">
+      <img class="entry-wordmark" src="./assets/intro-wordmark.svg" alt="" draggable="false">
+      <span class="entry-hint" id="entry-hint">
+        <span class="entry-click-hint">Кликни в любом месте или нажми пробел</span>
+        <span class="entry-touch-hint">Коснись экрана</span>
+      </span>
+    </span>
     <svg class="mascot" viewBox="0 0 320 244" aria-hidden="true" focusable="false">
       <defs>
         <path id="dino" d="M14 100q25 35 67 31l31-7q23-10 31-33l12-35q7-24 34-28 22-4 42 9l14 10h31q19 0 25 13l4 26q1 9-10 11l-52 1-20-5 13 12 49-2q-5 17-24 21l-44 2-16 14 14 10 12-3 7 8-14 9-10-1-17-9q-4 21-22 32l-4 18 14 6-1 9h-36l-3-30-22 2-12 17 9 4-1 7H85l8-29 9-14q-47-4-70-29-16-18-18-47Z"/>
@@ -60,108 +88,260 @@
   </button>
   <main inert>
     <header class="app-bar" id="top">
-      <button type="button" class="menu-toggle" data-open="sections" aria-label="Открыть меню" aria-haspopup="dialog">☰</button><a class="app-brand" href="#top"><span class="icon-slot" aria-hidden="true"></span>Снабозавр</a>
+      <button type="button" class="menu-toggle" data-open="sections" aria-label="Открыть меню" aria-haspopup="dialog">☰</button><a class="app-brand" href="#home" data-view="home"><span class="icon-slot" aria-hidden="true"></span>Снабозавр</a>
       <span class="mode">Учебный каталог</span>
     </header>
-    <section class="purchase" id="purchase" aria-labelledby="purchase-title" tabindex="-1">
+    <section class="home" id="home" aria-labelledby="home-title">
+      <svg class="margin-print crates" viewBox="0 0 100 145" aria-hidden="true">
+        <defs>
+          <g id="wood-crate" stroke-linejoin="round">
+            <path fill="var(--paper)" d="m4 12 44-9 40 9v33l-44 11-40-13z"/>
+            <path d="m4 12 41 12 43-12M45 24v32M5 17l35 10v22L6 39zm43 11 36-10v22l-36 10zM9 36l26-9m-21 11 25-9m12 14 27-22m-22 23 25-21M8 20l28 8M49 6l-37 8m49-5-37 8m49-5-36 9"/>
+            <path stroke-width=".65" d="m9 24 12 4m-9-1 5 2m7 13 11 3m18-10 8-2m10 6 8-2M7 14l2 1m30 9 2 1m37-9 3-1"/>
+          </g>
+        </defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.4">
+          <use href="#wood-crate" transform="translate(1 74)"/>
+          <use href="#wood-crate" transform="translate(7 38)"/>
+          <use href="#wood-crate" transform="translate(6 8) scale(.86)"/>
+          <path d="M74 60q14 2 11 13"/>
+          <path fill="var(--paper)" d="m78 72 7-3 8 5-3 17-15-4z"/>
+          <path d="m79 80 10 3m-10 1 7 2"/><circle cx="84" cy="74" r="1"/>
+        </g>
+      </svg>
+      <svg class="margin-print sacks" viewBox="0 0 105 145" aria-hidden="true">
+        <g stroke="currentColor" fill="var(--paper)" stroke-width="1.5" stroke-linejoin="round">
+          <path d="m45 25-8-14 9 4 4-7 7 8 9-5-8 15c0 12 28 32 27 58-1 14-8 19-27 19S25 97 25 84c-1-21 19-43 20-59Z"/>
+          <path d="m19 63-7-12 8 3 3-6 5 7 7-5-6 15c2 9 18 24 20 43 1 11-5 17-22 18-15 1-24-3-24-15 0-19 15-36 16-48Z"/>
+          <path fill="none" d="m43 24 17 2-1 3-17-2zm-24 38 13 2-1 3-14-2zm27-30-9 22m16-21 6 15m2-10 10 15M22 71l-7 14m10-14 6 13"/>
+          <g fill="none" stroke-width=".8">
+            <path d="m32 63 7-13m-8 20 8-15m-9 23 8-15m-8 23 8-15m34 10 5-9m-4 15 5-9m-68 30 6-13m-6 18 5-12m-4 17 5-11m-2 13 4-8"/>
+          </g>
+          <path fill="none" stroke-width="3" d="M47 103c2-38 36-48 44-6"/>
+          <path d="m37 103 59-8-4 25q-21 17-47 8z"/>
+          <ellipse cx="66" cy="99" rx="30" ry="7" transform="rotate(-8 66 99)"/>
+          <path fill="none" d="M41 109q26 7 54-9m-52 14q23 7 51-8m-49 14q22 6 48-8m-46 13q20 5 45-9m-47-10 8 22m0-21 7 22m2-23 5 21m4-22 3 20m6-22 1 18m7-20-1 17"/>
+        </g>
+      </svg>
+      <div class="home-frame">
+        <svg class="frame-corner nw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner ne" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner sw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner se" aria-hidden="true"><use href="#frame-knot"/></svg>
+      <h1 id="home-title" tabindex="-1">Что делаем сегодня?</h1>
+      <div class="home-grid">
+        <button type="button" class="home-card featured" data-view="purchase">
+          <span class="card-number">01 /</span>
+          <img class="card-samurai" src="./assets/samurai.svg" alt="">
+          <span class="card-title">Закупка</span>
+          <span class="card-description">Введи заявку кухни и сравни фасовки по цене и остатку</span>
+          <svg class="card-arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+        <button type="button" class="home-card" data-view="history">
+          <span class="card-number">02 /</span>
+          <svg class="card-print" viewBox="0 0 82 60" aria-hidden="true"><use href="#print-history"/></svg>
+          <span class="card-title">История закупок</span>
+          <span class="card-description">Найди сохранённую заявку и повтори её</span>
+          <svg class="card-arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+        <button type="button" class="home-card" data-view="radar">
+          <span class="card-number">03 /</span>
+          <svg class="card-print" viewBox="0 0 82 60" aria-hidden="true"><use href="#print-radar"/></svg>
+          <span class="card-title">Радар цен</span>
+          <span class="card-description">Сравни цены поставщиков за пачку и за килограмм</span>
+          <svg class="card-arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+        <button type="button" class="home-card" data-view="receiving">
+          <span class="card-number">04 /</span>
+          <svg class="card-print" viewBox="0 0 82 60" aria-hidden="true"><use href="#print-receiving"/></svg>
+          <span class="card-title">ДиноПриёмка</span>
+          <span class="card-description">Отметь, сколько привезли, и проверь расхождения</span>
+          <svg class="card-arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+        <button type="button" class="home-card" data-view="banquet">
+          <span class="card-number">05 /</span>
+          <svg class="card-print" viewBox="0 0 82 60" aria-hidden="true"><use href="#print-banquet"/></svg>
+          <span class="card-title">Закупка под банкет</span>
+          <span class="card-description">Укажи число гостей и запасы, чтобы понять, что докупить</span>
+          <svg class="card-arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+      </div>
+      </div>
+    </section>
+    <section hidden class="purchase" id="purchase" aria-labelledby="purchase-title" tabindex="-1">
+      <svg class="frame-corner nw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner ne" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner sw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner se" aria-hidden="true"><use href="#frame-knot"/></svg>
       <div class="sheet-wrap">
-        <div class="section-rule"><span><svg aria-hidden="true"><use href="#sun"/></svg>Закупка</span><button class="text-button" type="button" data-open="catalog">Каталог <svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
-        <div class="order-layout">
-          <div class="order-heading">
-            <h2 id="purchase-title">Что нужно<br> кухне?</h2>
-            <p>Укажите товар, количество и единицу измерения. Для корзины с доставкой перечислите позиции через «и» или с новой строки.</p>
-          </div>
-          <form id="order-form" novalidate>
-            <label for="request">Заявка кухни</label>
-            <textarea id="request" name="request" rows="3" maxlength="2000" aria-describedby="demo-hint" placeholder="Введите вашу заявку на закупку…"></textarea>
-            <p class="hint" id="demo-hint"><i></i><span id="request-hint">После расчёта можно уточнить количество в этом же поле.</span></p>
-            <div class="form-feedback" id="feedback" hidden>
-              <p role="alert" id="error-message"></p>
-              <button type="button" class="restore" id="restore">Подставить пример</button>
-            </div>
-            <div class="actions">
-              <button class="button ink-button" type="submit"><span id="submit-label" aria-live="polite">Подобрать закупку</span> <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-              <button type="button" class="text-button" id="new-dialog" hidden>Новый диалог</button>
-            </div>
-          </form>
+        <div class="section-rule">
+          <span><svg aria-hidden="true"><use href="#sun"/></svg>Закупка</span>
+          <button class="text-button" type="button" data-open="catalog">Каталог <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <svg class="view-print" viewBox="0 0 92 60" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><use href="#wood-crate"/></svg>
         </div>
-
-        <details class="tools fold"><summary>Импорт и уточнения</summary>
-          <div class="action-grid">
-            <label>Расчёт<select id="order-mode">
-              <option value="auto">По тексту заявки</option>
-              <option value="compare">Один товар</option>
-              <option value="cart">Корзина с доставкой</option>
-            </select></label>
-            <label>Импорт заявки из .txt<input type="file" id="import-file" accept=".txt,text/plain"></label>
-            <label>Уточнить вес масла, г<input type="number" id="clarify" min="1" max="100000" value="750" step="1"></label>
-            <button class="small" id="apply-weight">Подставить в заявку</button>
-          </div><p id="import-note" role="status"></p>
-        </details>
-        <article class="receipt" id="receipt" tabindex="-1" aria-labelledby="receipt-title" hidden>
-          <div class="receipt-top"><span>Расчёт закупки</span><button class="text-button" type="button" id="print">Распечатать</button></div>
-          <h2 id="receipt-title">Накладная</h2>
-          <p class="receipt-product" id="receipt-product"></p>
-          <div class="invoice-body">
-            <dl id="invoice-lines"></dl>
-            <div class="invoice-total"><span>Итого</span><strong id="total"></strong></div>
+        <div class="work-group">
+          <div class="order-layout">
+            <div class="order-heading">
+              <h2 id="purchase-title">Что нужно<br> кухне?</h2>
+              <p>Укажите товар, количество и единицу измерения. Для корзины с доставкой перечислите позиции через «и» или с новой строки.</p>
+            </div>
+            <form id="order-form" novalidate>
+              <label for="request">Заявка кухни</label>
+              <textarea id="request" name="request" rows="3" maxlength="2000" aria-describedby="demo-hint" placeholder="Введите вашу заявку на закупку…"></textarea>
+              <p class="hint" id="demo-hint"><i></i><span id="request-hint">После расчёта можно уточнить количество в этом же поле.</span></p>
+              <div class="form-feedback" id="feedback" hidden>
+                <p role="alert" id="error-message"></p>
+                <button type="button" class="restore" id="restore">Подставить пример</button>
+              </div>
+              <div class="actions">
+                <button class="button ink-button" type="submit"><span id="submit-label" aria-live="polite">Подобрать закупку</span> <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+                <button type="button" class="text-button" id="new-dialog" hidden>Новый диалог</button>
+              </div>
+            </form>
           </div>
-          <h3 id="comparison-title">Сравнение фасовок</h3>
-          <div id="comparison"></div>
-          <p class="note" id="trade-off" hidden></p>
-          <details class="fold" id="xray"><summary>Почему этот вариант?</summary>
+
+          <details class="tools fold" id="purchase-import"><summary>Импорт и уточнения</summary>
+            <label>Расчёт
+              <select id="order-mode">
+                <option value="auto">По тексту заявки</option>
+                <option value="compare">Один товар</option>
+                <option value="cart">Корзина с доставкой</option>
+              </select>
+            </label>
+            <div class="action-grid">
+              <label class="import-picker">Импорт заявки из .txt
+                <span class="import-glass">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 16h14v-5M10 13V3m-4 4 4-4 4 4"/></svg>
+                  Выбрать файл
+                  <input type="file" id="import-file" accept=".txt,text/plain" aria-describedby="import-name">
+                </span>
+              </label>
+              <label>Уточнить вес масла, г<input type="number" id="clarify" min="1" max="100000" value="750" step="1"></label>
+              <button class="small" id="apply-weight">Подставить в заявку</button>
+              <span id="import-name">Файл не выбран</span>
+            </div><p id="import-note" role="status"></p>
+          </details>
+          <article class="receipt" id="receipt" tabindex="-1" aria-labelledby="receipt-title" hidden>
+            <div class="receipt-top"><span>Расчёт закупки</span><button class="text-button" type="button" id="print">Распечатать <svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
+            <h2 id="receipt-title">Накладная</h2>
+            <p class="receipt-product" id="receipt-product"></p>
+            <div class="invoice-body">
+              <dl id="invoice-lines"></dl>
+              <div class="invoice-total"><span>Итого</span><strong id="total"></strong>
+                <div class="supplier-copy">
+                  <button class="small" type="button" id="copy-order">Скопировать заявку поставщику</button>
+                  <p id="copy-note" role="status"></p>
+                  <textarea id="copy-manual" aria-label="Текст заявки для ручного копирования" readonly hidden></textarea>
+                </div>
+              </div>
+            </div>
             <p class="note" id="explanation"></p>
-            <div id="ray-controls">
-            <div class="ray-top"><h3>Рентген закупки</h3><output id="ray-weight" for="ray-range">750 г</output></div>
-            <label for="ray-range">Пробный вес масла</label>
-            <input type="range" id="ray-range" min="600" max="900" step="1" value="750">
-            <div class="presets"><button class="small" data-weight="700">700 г</button><button class="small" data-weight="750">750 г</button></div>
-            <div class="offers" id="ray-offers" role="status"></div>
-            <p class="note">Пробный вес действует только в Рентгене.</p>
-            </div>
-          </details>
-          <details class="fold" id="shipping" hidden>
-            <summary>Корзина и доставка</summary>
-            <div id="cart-total"></div>
-            <div id="why-not" hidden>
-              <h3>Почему не другой поставщик?</h3>
-              <p class="note"></p>
-            </div>
-          </details>
-          <div class="actions"><button class="small" id="save-order">Сохранить в историю</button><button class="small" id="export-order">Экспорт CSV</button></div><p role="status" id="save-note"></p><p role="status" id="export-note"></p>
-        </article>
-        <footer><a class="footer-brand" href="#top">Снабозавр</a><a class="text-button" href="#top">Наверх <span aria-hidden="true">↑</span></a></footer>
+            <details class="fold" id="xray"><summary aria-describedby="ray-hint">
+                <span class="ray-button"><span class="ray-open">Открыть Рентген</span><span class="ray-close">Закрыть Рентген</span></span>
+                <span id="ray-hint" aria-hidden="true">Подвигай вес и посмотри, когда меняется выгодная фасовка</span>
+              </summary>
+              <div class="ray-top"><h3>Рентген закупки</h3><output id="ray-weight" for="ray-range">750 г</output></div>
+              <label for="ray-range">Пробный вес масла</label>
+              <input type="range" id="ray-range" min="600" max="900" step="1" value="750">
+              <div class="presets"><button class="small" data-weight="700">700 г</button><button class="small" data-weight="750">750 г</button></div>
+              <div class="offers" id="ray-offers" aria-live="polite"><span class="ray-stamp" aria-hidden="true">Выгоднее</span></div>
+              <p class="note">Пробный вес действует только в Рентгене.</p>
+            </details>
+            <h3 id="comparison-title">Сравнение фасовок</h3>
+            <div id="comparison"></div>
+            <p class="note" id="trade-off" hidden></p>
+            <details class="fold" id="shipping" hidden>
+              <summary>Корзина и доставка</summary>
+              <div id="cart-total"></div>
+              <div id="why-not" hidden>
+                <h3>Почему не другой поставщик?</h3>
+                <p class="note"></p>
+              </div>
+            </details>
+            <div class="actions"><button class="small" id="save-order">Сохранить в историю</button><button class="small" id="export-order" aria-describedby="export-hint">Скачать CSV</button><span class="note" id="export-hint">Открывается в Excel</span></div><p role="status" id="save-note"></p><p role="status" id="export-note"></p>
+          </article>
+        </div>
+        <footer><a class="footer-brand" href="#home" data-view="home">Снабозавр</a><a class="text-button" href="#top">Наверх <span aria-hidden="true">↑</span></a></footer>
       </div>
     </section>
     <section class="work-view" id="history" hidden>
-      <p class="kicker">История в этом браузере</p><h1>История закупок</h1><div id="order-list"></div>
+      <svg class="frame-corner nw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner ne" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner sw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner se" aria-hidden="true"><use href="#frame-knot"/></svg>
+      <p class="kicker">История в этом браузере</p><h1>История закупок</h1>
+      <div class="history-panel">
+        <svg class="view-print" viewBox="0 0 82 60" aria-hidden="true"><use href="#print-history"/></svg>
+        <div class="work-group" id="order-list"></div>
+      </div>
     </section>
     <section class="work-view" id="radar" hidden>
-      <p class="kicker">Актуальные цены · Масло 82,5%</p><h1>Радар цен</h1><div id="radar-list"></div>
+      <svg class="frame-corner nw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner ne" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner sw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner se" aria-hidden="true"><use href="#frame-knot"/></svg>
+      <svg class="view-print" viewBox="0 0 82 60" aria-hidden="true"><use href="#print-radar"/></svg>
+      <p class="kicker">Актуальные цены · Масло 82,5%</p><h1>Радар цен</h1>
+      <div class="work-group">
+        <section id="price-change" hidden aria-labelledby="price-change-title">
+          <div class="price-controls">
+            <h2 id="price-change-title">Сравнение предложений</h2>
+            <p id="radar-product">Сливочное масло 82,5%</p>
+            <label for="radar-supplier">Поставщик и фасовка</label>
+            <select id="radar-supplier"></select>
+            <fieldset class="price-units">
+              <legend>Единица сравнения</legend>
+              <label><input type="radio" name="radar-unit" value="perPack" checked><span>За пачку</span></label>
+              <label><input type="radio" name="radar-unit" value="perKg"><span>За кг</span></label>
+            </fieldset>
+          </div>
+          <div class="price-plot">
+            <div class="price-delta">Разница <strong id="radar-delta"></strong></div>
+            <div class="price-columns">
+              <div class="price-column"><span>Минимум</span><div class="price-bar" aria-hidden="true"></div><strong></strong></div>
+              <div class="price-column"><span>Выбрано</span><div class="price-bar" aria-hidden="true"></div><strong></strong></div>
+            </div>
+          </div>
+        </section>
+        <div id="radar-list"></div>
+      </div>
     </section>
     <section class="work-view" id="receiving" hidden>
+      <svg class="frame-corner nw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner ne" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner sw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner se" aria-hidden="true"><use href="#frame-knot"/></svg>
+      <svg class="view-print" viewBox="0 0 82 60" aria-hidden="true"><use href="#print-receiving"/></svg>
       <p class="kicker">Локальная сверка в браузере</p><h1>ДиноПриёмка</h1>
+      <div class="receiving-grid work-group"><div>
       <label>Заявка<select id="receive-order"></select></label><p id="expected"></p>
       <div class="stepper"><button class="small" id="minus" aria-label="Уменьшить количество">−</button><output id="actual"></output><button class="small" id="plus" aria-label="Увеличить количество">+</button></div>
-      <h2>Расхождения</h2><ul id="differences" aria-live="polite"></ul>
+      </div><div><h2>Расхождения</h2><ul id="differences" aria-live="polite"></ul></div></div>
     </section>
     <section class="work-view" id="banquet" hidden>
+      <svg class="frame-corner nw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner ne" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner sw" aria-hidden="true"><use href="#frame-knot"/></svg>
+        <svg class="frame-corner se" aria-hidden="true"><use href="#frame-knot"/></svg>
+      <svg class="view-print" viewBox="0 0 82 60" aria-hidden="true"><use href="#print-banquet"/></svg>
       <p class="kicker">Локальный расчёт рецепта в браузере</p><h1>Закупка под банкет</h1>
       <p class="note">В этих рецептах проверяем сливочное масло 82,5%. Остальные ингредиенты уже есть на кухне.</p>
-      <form id="banquet-form">
-        <label>Рецепт<select id="recipe"><option value="25">Картофельное пюре · 25 г масла на гостя</option><option value="15">Рис с маслом · 15 г масла на гостя</option></select></label>
-        <div class="action-grid"><label>Число гостей<input id="guests" type="number" value="40" min="1" max="4000" step="1" required></label><label>Масло в запасе, г<input id="stock" type="number" value="250" min="0" max="100000" step="1" required></label></div>
-        <p id="missing" aria-live="polite"></p><button class="button ink-button" type="submit">Перенести недостающее в закупку</button>
-      </form>
+      <div class="work-group">
+        <form id="banquet-form">
+          <label>Рецепт<select id="recipe"><option value="25">Картофельное пюре · 25 г масла на гостя</option><option value="15">Рис с маслом · 15 г масла на гостя</option></select></label>
+          <div class="action-grid"><label>Число гостей<input id="guests" type="number" value="40" min="1" max="4000" step="1" required></label><label>Масло в запасе, г<input id="stock" type="number" value="250" min="0" max="100000" step="1" required></label></div>
+          <p id="missing" aria-live="polite"></p><button class="button ink-button" type="submit">Перенести недостающее в закупку</button>
+        </form>
+      </div>
     </section>
   </main>
   <dialog id="sections" aria-label="Разделы приложения"><div class="dialog-top"><span>Снабозавр</span><button class="close" aria-label="Закрыть меню">×</button></div>
-    <nav aria-label="Разделы"><button data-view="purchase" aria-current="page">Закупка</button><button data-view="history">История закупок</button><button data-view="radar">Радар цен</button><button data-view="receiving">ДиноПриёмка</button><button data-view="banquet">Закупка под банкет</button></nav>
+    <nav aria-label="Разделы"><button data-view="purchase">Закупка</button><button data-view="history">История закупок</button><button data-view="radar">Радар цен</button><button data-view="receiving">ДиноПриёмка</button><button data-view="banquet">Закупка под банкет</button></nav>
   </dialog>
 
   <dialog id="catalog" aria-labelledby="catalog-title">
-    <div class="dialog-top"><span>АвтоСнаб</span><button class="close" aria-label="Закрыть каталог" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></div>
-    <h2 id="catalog-title">Каталог</h2>
+    <div class="dialog-top"><h2 id="catalog-title">Каталог</h2><button class="close" aria-label="Закрыть каталог" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+
     <p class="dialog-intro">Предложения поставщиков из учебного каталога. Цены указаны за упаковку.</p>
     <div id="catalog-items"></div>
     <a class="button ink-button dialog-purchase" href="#purchase">К заявке <svg aria-hidden="true"><use href="#arrow"/></svg></a>

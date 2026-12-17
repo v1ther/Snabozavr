@@ -171,7 +171,7 @@ function renderReceipt(route, text, result) {
   $('#total').textContent = rubles(result.total_rub ?? result.recommendation.total_rub);
   $('#shipping').hidden = !basket;
   $('#shipping').open = basket;
-  $('#xray').hidden = basket;
+  $('#explanation').hidden = basket;
   if (basket) renderCart(result);
   else renderSingle(result);
   receipt.dispatchEvent(new CustomEvent('calculated', { detail: order }));

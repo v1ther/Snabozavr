@@ -9,7 +9,7 @@ const files = new Map([
   ...['intro', 'app', 'workspace', 'catalog', 'api'].map(name => [
     '/' + name + '.js', [name + '.js', 'text/javascript; charset=utf-8']
   ]),
-  ...['samurai', 'wordmark', 'crest', 'grain'].map(name => [
+  ...['samurai', 'wordmark', 'intro-wordmark', 'crest', 'grain'].map(name => [
     '/assets/' + name + '.svg', ['assets/' + name + '.svg', 'image/svg+xml']
   ])
 ]);

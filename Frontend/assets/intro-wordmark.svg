@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 132" fill="#F1E4CE">
+  <title>СНАБОЗАВР</title>
+  <defs>
+    <path id="a" fill-rule="evenodd" d="M0 128 43 0h19l38 128H67l-10-35H23l-11 35Zm26-44h29L41 34Z"/>
+  </defs>
+  <g transform="translate(11 2) skewX(-4)" fill-rule="evenodd">
+    <!-- С -->
+    <path d="M84 0v34L60 9H40L31 20v91l9 8h19l25-28v20l-19 17H28L0 104V25L28 0Z"/>
+    <!-- Н -->
+    <path transform="translate(94)" d="M0 0h30v62l32-9V0h29v128H62V63l-32 9v56H0Z"/>
+    <use href="#a" x="188"/>
+    <!-- Б -->
+    <path transform="translate(294)" d="M0 0h84l-9 22-16-12H29v43h35l24 17v38l-23 20H0Zm29 62v57h20l10-11V76L48 62Z"/>
+    <!-- О -->
+    <path transform="translate(393)" d="M26 0h42l24 24v79l-26 25H27L0 104V25Zm5 15v92l12 12h10l9-10V20L50 9H37Z"/>
+    <!-- З -->
+    <path transform="translate(496)" d="M3 0h56l23 18v27L56 61l30 16v30l-25 21H1v-30l22 21h25l9-10V81L44 68H19l5-9h19l10-13V21L42 9H24L3 31Z"/>
+    <use href="#a" x="586"/>
+    <!-- В -->
+    <path transform="translate(692)" d="M0 0h58l23 18v26L60 60l26 16v30l-25 22H0Zm29 9v47h14l10-11V21L42 9Zm0 57v53h17l11-12V80L44 66Z"/>
+    <!-- Р -->
+    <path transform="translate(788)" d="M0 0h57l24 21v36L59 79H29v49H0Zm29 9v61h13l10-12V22L40 9Z"/>
+  </g>
+</svg>
