@@ -255,10 +255,6 @@
               <label for="request">Заявка кухни</label>
               <textarea id="request" name="request" rows="3" maxlength="2000" aria-describedby="demo-hint" placeholder="Введите вашу заявку на закупку…"></textarea>
               <p class="hint" id="demo-hint"><i></i><span id="request-hint">После расчёта можно уточнить количество в этом же поле.</span></p>
-              <div class="form-feedback" id="feedback" hidden>
-                <p role="alert" id="error-message"></p>
-                <button type="button" class="restore" id="restore">Подставить пример</button>
-              </div>
               <div class="actions">
                 <button class="button ink-button" type="submit"><span id="submit-label" aria-live="polite">Подобрать закупку</span> <svg aria-hidden="true"><use href="#arrow"/></svg></button>
                 <button type="button" class="text-button" id="new-dialog" hidden>Новый диалог</button>
@@ -276,7 +272,7 @@
             </label>
             <div class="action-grid">
               <label class="import-picker">Импорт заявки из .txt
-                <span class="import-glass">
+                <span class="import-glass button ink-button">
                   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 16h14v-5M10 13V3m-4 4 4-4 4 4"/></svg>
                   Выбрать файл
                   <input type="file" id="import-file" accept=".txt,text/plain" aria-describedby="import-name">
@@ -287,6 +283,10 @@
               <span id="import-name">Файл не выбран</span>
             </div><p id="import-note" role="status"></p>
           </details>
+          <div class="form-feedback" id="feedback" hidden>
+            <p role="alert" id="error-message"></p>
+            <button type="button" class="restore" id="restore">Подставить пример</button>
+          </div>
           <article class="receipt" id="receipt" tabindex="-1" aria-labelledby="receipt-title" hidden>
             <div class="receipt-top"><span>Расчёт закупки</span><button class="text-button" type="button" id="print">Распечатать <svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
             <h2 id="receipt-title">Накладная</h2>
@@ -301,7 +301,10 @@
                 </div>
               </div>
             </div>
-            <p class="note" id="explanation"></p>
+            <details class="fold" id="reason">
+              <summary>Почему этот вариант?</summary>
+              <p class="note" id="explanation"></p>
+            </details>
             <details class="fold" id="xray"><summary aria-describedby="ray-hint">
                 <span class="ray-button"><span class="ray-open">Открыть Рентген</span><span class="ray-close">Закрыть Рентген</span></span>
                 <span id="ray-hint" aria-hidden="true">Подвигай вес и посмотри, когда меняется выгодная фасовка</span>

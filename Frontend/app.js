@@ -8,6 +8,7 @@ const receipt = $('#receipt');
 const feedback = $('#feedback');
 const hint = $('#request-hint').textContent;
 const submit = form.querySelector('[type=submit]');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const mode = $('#order-mode');
 let activeRequest;
 let conversation;
@@ -29,18 +30,32 @@ function priceRow(title, description, price, className) {
   return row;
 }
 
-// Native dialogs handle focus containment, Escape, and focus restoration.
+// Keep the dialog modal (including its focus trap and backdrop) until the exit ends.
+export async function closeDialog(dialog) {
+  if (!dialog.open || dialog.classList.contains('closing')) return false;
+  dialog.classList.add('closing');
+  const transitions = dialog.getAnimations();
+  if (transitions.length) await Promise.allSettled(transitions.map(item => item.finished));
+  dialog.close();
+  dialog.classList.remove('closing');
+  return true;
+}
+
 for (const trigger of document.querySelectorAll('[data-open]')) {
   trigger.addEventListener('click', () => document.getElementById(trigger.dataset.open).showModal());
 }
 for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.querySelector('.close').addEventListener('click', () => dialog.close());
-  dialog.querySelector('.dialog-purchase')?.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeDialog(dialog);
+  });
+  dialog.querySelector('.close').addEventListener('click', () => closeDialog(dialog));
+  dialog.querySelector('.dialog-purchase')?.addEventListener('click', () => closeDialog(dialog));
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return;
     const bounds = dialog.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right ||
-        event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+        event.clientY < bounds.top || event.clientY > bounds.bottom) closeDialog(dialog);
   });
 }
 
@@ -61,7 +76,7 @@ $('#catalog').addEventListener('toggle', async () => {
 
 function busy(loading) {
   form.setAttribute('aria-busy', String(loading));
-  submit.disabled = loading;
+  submit.setAttribute('aria-disabled', String(loading));
   $('#submit-label').textContent = loading ? 'Считаем…' : 'Подобрать закупку';
 }
 
@@ -92,12 +107,21 @@ export function startDraft(text, kind = 'auto') {
   requestField.focus();
 }
 
+function reveal(panel, focusTarget) {
+  panel.hidden = false;
+  if ($('#purchase').hidden || document.querySelector('dialog[open]')) return;
+  focusTarget.focus({ preventScroll: true });
+  panel.scrollIntoView({
+    block: panel === receipt ? 'start' : 'nearest',
+    behavior: motion.matches ? 'instant' : 'smooth'
+  });
+}
+
 function showMessage(message) {
   $('#error-message').textContent = message;
-  feedback.hidden = false;
   requestField.setAttribute('aria-invalid', 'true');
   requestField.setAttribute('aria-describedby', 'error-message demo-hint');
-  requestField.focus();
+  reveal(feedback, requestField);
 }
 
 function invoice(details) {
@@ -144,15 +168,19 @@ function packIllustration(item, category) {
   return art;
 }
 
-function packCard(item, category, label) {
+function packCard(item, categories, label) {
   const card = document.createElement('article');
   card.className = 'pack-card';
   const meta = textElement('div', selection(item), 'pack-meta');
   if (label) meta.append(textElement('span', label));
+  // Reserve the illustration's height without holding up the invoice.
+  const art = document.createElement('div');
+  art.className = 'pack-art';
+  categories.then(byId => art.replaceWith(packIllustration(item, byId.get(item.offer_id))));
   card.append(
     meta,
     textElement('h4', item.name),
-    packIllustration(item, category),
+    art,
     textElement('strong', rubles(item.total_rub)),
     textElement('p', item.packs + ' уп. по ' + rubles(item.pack_price_rub) + ' · всего ' + quantity(item.quantity, item.unit))
   );
@@ -185,8 +213,8 @@ function renderSingle(result, categories) {
     ['Сверх заявки', quantity(choice.surplus, choice.unit)]
   ]);
   $('#comparison-title').textContent = alternative ? 'Сравнение фасовок' : 'Расчёт стоимости';
-  const cards = [packCard(choice, categories.get(choice.offer_id), alternative ? 'Выбрано' : '')];
-  if (alternative) cards.push(packCard(alternative, categories.get(alternative.offer_id), 'Меньший остаток'));
+  const cards = [packCard(choice, categories, alternative ? 'Выбрано' : '')];
+  if (alternative) cards.push(packCard(alternative, categories, 'Меньший остаток'));
   $('#comparison').replaceChildren(packGroup(cards, choice.name));
   $('#trade-off').hidden = !alternative;
   if (alternative) {
@@ -205,7 +233,7 @@ function renderCart(result, categories) {
   ]);
   $('#comparison-title').textContent = 'Позиции корзины';
   $('#comparison').replaceChildren(...result.items.map(item => {
-    const card = packCard(item, categories.get(item.offer_id), item.status === 'analog' ? 'Замена' : '');
+    const card = packCard(item, categories, item.status === 'analog' ? 'Замена' : '');
     return packGroup([card], item.text);
   }));
   $('#trade-off').hidden = true;
@@ -223,15 +251,12 @@ function renderReceipt(route, text, result, categories) {
   $('#total').textContent = rubles(result.total_rub ?? result.recommendation.total_rub);
   $('#shipping').hidden = !basket;
   $('#shipping').open = basket;
-  $('#explanation').hidden = basket;
+  $('#reason').hidden = basket;
+  $('#reason').open = false;
   if (basket) renderCart(result, categories);
   else renderSingle(result, categories);
   receipt.dispatchEvent(new CustomEvent('calculated', { detail: order }));
-  receipt.hidden = false;
-  if (!$('#purchase').hidden) {
-    receipt.focus({ preventScroll: true });
-    receipt.scrollIntoView({ block: 'start' });
-  }
+  reveal(receipt, receipt);
 }
 
 function detectMode(text) {
@@ -269,8 +294,15 @@ requestField.addEventListener('input', clearResult);
 mode.addEventListener('change', resetConversation);
 $('#new-dialog').onclick = () => startDraft('');
 $('#restore').onclick = () => startDraft(requestFor(750));
+// A local response can arrive between the two clicks of a double-click.
+for (const type of ['mousedown', 'click']) {
+  submit.addEventListener(type, event => {
+    if (event.detail > 1) event.preventDefault();
+  });
+}
 form.addEventListener('submit', async event => {
   event.preventDefault();
+  if (form.getAttribute('aria-busy') === 'true') return;
   const text = requestField.value.trim();
   clearResult();
   if (!text) return showMessage('Введите товар, количество и единицу измерения.');
@@ -283,6 +315,10 @@ form.addEventListener('submit', async event => {
   activeRequest = new AbortController();
   const { signal } = activeRequest;
   busy(true);
+  // Load illustration metadata in parallel with the calculation.
+  const categories = loadCatalog()
+    .then(offers => new Map(offers.map(offer => [offer.offer_id, offer.category])))
+    .catch(() => new Map());
   try {
     const result = basket ? await calculate('cart', text, signal) : await single(text, signal);
     if (signal.aborted) return;
@@ -291,10 +327,6 @@ form.addEventListener('submit', async event => {
       showMessage(result.explanation + (needsProduct ? ' Укажите товар, количество и единицу измерения.' : ''));
       return;
     }
-    // A missing catalogue only affects the illustrations.
-    const offers = await loadCatalog().catch(() => []);
-    if (signal.aborted) return;
-    const categories = new Map(offers.map(offer => [offer.offer_id, offer.category]));
     renderReceipt(basket ? 'cart' : 'compare', result.request_text || text, result, categories);
   } catch (error) {
     if (!signal.aborted) showMessage(error.message);
